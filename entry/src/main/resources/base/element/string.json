@@ -1,0 +1,9 @@
+{
+  "string": [
+    { "name": "module_desc", "value": "浏览与整理本地文件" },
+    { "name": "EntryAbility_desc", "value": "浏览与整理本地文件" },
+    { "name": "EntryAbility_label", "value": "文件匣" },
+    { "name": "form_label", "value": "文件匣卡片" },
+    { "name": "form_desc", "value": "在桌面搜索文件、查看最近打开与存储占用" }
+  ]
+}
