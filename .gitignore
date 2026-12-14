@@ -11,3 +11,6 @@
 **/.test
 /.appanalyzer
 /idea-lsp-server.log
+/demo-video/node_modules
+/demo-video/filebox-demo/.hyperframes
+/demo-video/filebox-demo/out

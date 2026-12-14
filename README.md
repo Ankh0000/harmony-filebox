@@ -37,6 +37,7 @@
 - `entry/src/main/ets/view/`：主题、缩略图、存储面板、保险箱面板、建议面板。
 - `entry/src/main/ets/formability/SearchFormAbility.ets`、`widgets/SearchCard.ets`：元服务卡片的数据提供方与卡片界面。
 - `tools/`：一键编译签名脚本与公开证书链。
+- `demo-video/`：演示视频的 HyperFrames 合成工程（分镜表、实跑截图素材、生成脚本）。
 
 ## 构建与签名
 
@@ -65,6 +66,22 @@
 - 保险箱：设置密码、加密移入（原文件从文件库消失）、锁定、错误密码被拒、正确密码解锁、还原到文件库（密文与索引条目一并移除，明文内容与原件逐字节一致）、删除、修改密码（旧密码失效、新密码可解锁）。
 - 建议页：最近打开记录与时段建议。
 - 元服务卡片：卡片创建与数据显示、点击搜索框进入应用并聚焦搜索框、点击最近文件直接打开文件。
+
+## 演示视频
+
+`release\filebox-demo.mp4` 是 1920x1080、30fps、2 分 51 秒的演示视频，由 `demo-video\` 下的 HyperFrames 合成工程渲染，画面全部来自本机虚拟机的实跑截图，没有手绘界面。
+
+视频顺序：片头、基础功能（浏览与分类、文件操作、加密移入、按名称搜索）、存储分析、文件安全空间、场景化建议、元服务卡片、工程与合规说明、片尾。分布式文件流转未实现，视频在「工程与合规」一页如实说明。视频没有配音与背景音乐。
+
+重新生成与渲染：
+
+~~~powershell
+Set-Location 'D:\HarmonyProjects\demo-video\filebox-demo'
+python tools\gen_index.py
+node ..\node_modules\hyperframes\bin\hyperframes.mjs render -o out\filebox-demo.mp4
+~~~
+
+`tools\gen_index.py` 按分镜表生成 `index.html` 与时间线，改分镜后重新运行即可。渲染需要 Node 22 以上、FFmpeg 与 headless Chrome，`demo-video\node_modules` 不入库。
 
 ## 已知限制
 

@@ -1,0 +1,757 @@
+<!doctype html>
+<html lang="zh-CN" data-resolution="landscape">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>文件匣 FileBox 演示</title>
+    <script src="assets/vendor/gsap.min.js"></script>
+    <style>
+      :root {
+        --bg: #070b14;
+        --ink: #f2f6ff;
+        --muted: #93a4bf;
+        --mint: #8fe8c8;
+        --line: rgba(143, 232, 200, 0.35);
+        --font: "Microsoft YaHei", "Noto Sans SC", sans-serif;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body {
+        width: 1920px; height: 1080px; overflow: hidden;
+        background: var(--bg); font-family: var(--font); color: var(--ink);
+      }
+      #root {
+        position: relative; width: 1920px; height: 1080px; overflow: hidden;
+        background:
+          radial-gradient(1200px 700px at 78% 16%, rgba(95, 211, 174, 0.10), transparent 60%),
+          radial-gradient(900px 600px at 10% 88%, rgba(80, 120, 255, 0.10), transparent 60%),
+          var(--bg);
+      }
+      .scene { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; }
+
+      .brand { position: absolute; left: 72px; top: 56px; font-size: 22px; letter-spacing: 0.16em; color: var(--muted); }
+      .brand b { color: var(--mint); font-weight: 600; }
+      .chip {
+        display: inline-block; padding: 8px 20px; border: 1px solid var(--line); border-radius: 999px;
+        color: var(--mint); font-size: 28px; letter-spacing: 0.06em;
+      }
+
+      .split .col { position: absolute; left: 72px; top: 232px; width: 408px; }
+      .split .title { margin-top: 26px; font-size: 50px; line-height: 1.24; font-weight: 700; }
+      .split .bullets { margin-top: 34px; list-style: none; }
+      .split .bullets li {
+        position: relative; padding-left: 26px; margin-bottom: 18px;
+        font-size: 28px; line-height: 1.5; color: #d6e2f5;
+      }
+      .split .bullets li::before {
+        content: ""; position: absolute; left: 0; top: 14px; width: 10px; height: 10px;
+        border-radius: 50%; background: var(--mint);
+      }
+      .split .dots { position: absolute; left: 72px; bottom: 96px; display: flex; gap: 12px; }
+      .split .dots i { width: 34px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.14); }
+      .split .dots i.on { background: var(--mint); }
+
+      .panel {
+        position: absolute; left: 520px; top: 162px;
+        width: 1344px; height: 756px;
+        border-radius: 22px; overflow: hidden; background: #000;
+        box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      }
+      .panel img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+      .ring-layer { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+      .ring {
+        position: absolute; border: 3px solid var(--mint); border-radius: 14px;
+        box-shadow: 0 0 0 6px rgba(143, 232, 200, 0.16), 0 0 28px rgba(143, 232, 200, 0.45);
+      }
+
+      .wide .panel {
+        left: 256px; top: 120px;
+        width: 1408px; height: 792px;
+      }
+      .wide .chip.top { position: absolute; left: 256px; top: 52px; }
+      .wide .brand { left: auto; right: 256px; top: 60px; }
+      .wide .cap { position: absolute; left: 256px; top: 944px; width: 1408px; display: flex; align-items: baseline; gap: 26px; }
+      .wide .cap .t { font-size: 40px; font-weight: 700; white-space: nowrap; }
+      .wide .cap .d { font-size: 28px; color: #cbd8ee; }
+
+      .intro .bg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.16; }
+      .intro .veil {
+        position: absolute; left: 0; top: 0; width: 100%; height: 100%;
+        background: linear-gradient(90deg, rgba(7, 11, 20, 0.96) 0%, rgba(7, 11, 20, 0.84) 46%, rgba(7, 11, 20, 0.52) 100%);
+      }
+      .intro .chip { position: absolute; left: 140px; top: 300px; }
+      .intro .t { position: absolute; left: 136px; top: 356px; font-size: 150px; font-weight: 800; letter-spacing: 0.02em; }
+      .intro .t span { color: var(--mint); font-size: 62px; font-weight: 600; letter-spacing: 0.22em; margin-left: 26px; }
+      .intro .s { position: absolute; left: 140px; top: 560px; font-size: 42px; color: #dbe6f7; }
+      .intro .tags { position: absolute; left: 140px; top: 676px; display: flex; gap: 16px; }
+      .intro .tags span {
+        padding: 12px 22px; border: 1px solid var(--line); border-radius: 999px;
+        font-size: 28px; color: var(--mint);
+      }
+
+      .chapter .no {
+        position: absolute; left: 420px; top: 300px; font-size: 230px; font-weight: 800;
+        color: var(--mint); letter-spacing: -0.02em; line-height: 1;
+      }
+      .chapter .t { position: absolute; left: 760px; top: 330px; font-size: 96px; font-weight: 800; }
+      .chapter .s { position: absolute; left: 766px; top: 478px; font-size: 32px; color: var(--muted); }
+      .chapter .line {
+        position: absolute; left: 766px; top: 560px; width: 360px; height: 6px;
+        background: var(--mint); border-radius: 3px; transform-origin: left center;
+      }
+
+      .info .h { position: absolute; left: 120px; top: 104px; font-size: 64px; font-weight: 800; }
+      .info .h span { color: var(--mint); margin-left: 6px; }
+      .info .cols { position: absolute; left: 120px; top: 250px; width: 1680px; display: flex; gap: 56px; }
+      .info .c {
+        flex: 1; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 20px; padding: 38px 42px;
+      }
+      .info .c h3 { font-size: 30px; color: var(--mint); margin-bottom: 24px; letter-spacing: 0.06em; }
+      .info .c ul { list-style: none; }
+      .info .c li {
+        position: relative; padding-left: 28px; margin-bottom: 18px;
+        font-size: 28px; line-height: 1.5; color: #dbe6f7;
+      }
+      .info .c li::before {
+        content: ""; position: absolute; left: 0; top: 15px; width: 9px; height: 9px;
+        border-radius: 50%; background: var(--mint);
+      }
+
+      .outro .t { position: absolute; left: 0; width: 100%; top: 340px; text-align: center; font-size: 120px; font-weight: 800; }
+      .outro .t span { color: var(--mint); font-size: 54px; font-weight: 600; letter-spacing: 0.2em; margin-left: 22px; }
+      .outro .s { position: absolute; left: 0; width: 100%; top: 520px; text-align: center; font-size: 38px; color: var(--muted); }
+      .outro .r { position: absolute; left: 0; width: 100%; top: 632px; text-align: center; font-size: 32px; color: var(--mint); }
+      .outro .th { position: absolute; left: 0; width: 100%; top: 752px; text-align: center; font-size: 30px; color: #cbd8ee; }
+
+      #progress { position: absolute; left: 0; bottom: 0; width: 100%; height: 6px; background: rgba(255, 255, 255, 0.08); }
+      #progress-fill { width: 100%; height: 100%; background: var(--mint); transform-origin: left center; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="171.0" data-width="1920" data-height="1080">
+
+      <div id="s0" class="clip scene intro" data-start="0.0" data-duration="9.0" data-track-index="0">
+        <img class="bg" src="assets/shots/files-all-bg.jpeg" alt="">
+        <div class="veil"></div>
+        <div class="chip">赛题五 · 难题攻关</div>
+        <h1 class="t">文件匣<span>FileBox</span></h1>
+        <div class="s">基于 OpenHarmony 的智能文件管理器</div>
+        <div class="tags">
+          <span>单设备文件管理</span><span>存储分析</span><span>文件安全空间</span>
+          <span>场景化建议</span><span>元服务卡片</span>
+        </div>
+      </div>
+      <div id="s1" class="clip scene chapter" data-start="9.0" data-duration="3.2" data-track-index="1">
+        <div class="no">01</div>
+        <div class="t">基础功能</div>
+        <div class="s">单设备文件管理 · 浏览 / 操作 / 搜索 / 分类</div>
+        <div class="line"></div>
+      </div>
+      <div id="s2" class="clip scene shot split" data-start="12.2" data-duration="5.5" data-track-index="2">
+        <div class="brand" data-layout-ignore><b>文件匣</b> FileBox</div>
+        <div class="col">
+          <div class="chip">01 · 基础功能</div>
+          <h2 class="title">文件浏览与分类查看</h2>
+          <ul class="bullets"><li>全部 / 图片 / 文档 / 音频 / 视频 / 压缩包 / 其他</li><li>设备目录与导入文件</li><li>缩略图 · 大小 · 修改时间</li></ul>
+        </div>
+        <div class="dots"><i class="on"></i><i></i><i></i><i></i><i></i></div>
+        <div class="panel"><img data-layout-allow-overflow src="assets/shots/files-all.jpeg" alt=""></div>
+      </div>
+      <div id="s3" class="clip scene shot split" data-start="17.7" data-duration="5.0" data-track-index="3">
+        <div class="brand" data-layout-ignore><b>文件匣</b> FileBox</div>
+        <div class="col">
+          <div class="chip">01 · 基础功能</div>
+          <h2 class="title">文件列表与元信息</h2>
+          <ul class="bullets"><li>滚动浏览全部文件</li><li>图片缩略图与类型图标</li><li>大小、时间与所在目录</li></ul>
+        </div>
+        <div class="dots"><i class="on"></i><i></i><i></i><i></i><i></i></div>
+        <div class="panel"><img data-layout-allow-overflow src="assets/shots/files-list.jpeg" alt=""></div>
+      </div>
+      <div id="s4" class="clip scene shot split" data-start="22.7" data-duration="5.0" data-track-index="4">
+        <div class="brand" data-layout-ignore><b>文件匣</b> FileBox</div>
+        <div class="col">
+          <div class="chip">01 · 基础功能</div>
+          <h2 class="title">基本文件操作</h2>
+          <ul class="bullets"><li>重命名 / 复制 / 移动</li><li>加密到保险箱 / 分享至应用</li><li>导出副本 / 删除</li></ul>
+        </div>
+        <div class="dots"><i class="on"></i><i></i><i></i><i></i><i></i></div>
+        <div class="panel"><img data-layout-allow-overflow src="assets/shots/files-menu.jpeg" alt=""><div class="ring-layer" data-layout-allow-overflow><div class="ring" style="left:917.7px;top:42.0px;width:392.7px;height:672.0px"></div></div></div>
+      </div>
+      <div id="s5" class="clip scene shot split" data-start="27.7" data-duration="4.5" data-track-index="5">
+        <div class="brand" data-layout-ignore><b>文件匣</b> FileBox</div>
+        <div class="col">
+          <div class="chip">01 · 基础功能</div>
+          <h2 class="title">加密移入保险箱</h2>
+          <ul class="bullets"><li>原文件从文件库移除</li><li>生成密文与索引条目</li></ul>
+        </div>
+        <div class="dots"><i class="on"></i><i></i><i></i><i></i><i></i></div>
+        <div class="panel"><img data-layout-allow-overflow src="assets/shots/files-vaulted.jpeg" alt=""><div class="ring-layer" data-layout-allow-overflow><div class="ring" style="left:399.6px;top:232.5px;width:309.5px;height:50.8px"></div></div></div>
+      </div>
+      <div id="s6" class="clip scene shot split" data-start="32.2" data-duration="4.5" data-track-index="6">
+        <div class="brand" data-layout-ignore><b>文件匣</b> FileBox</div>
+        <div class="col">
+          <div class="chip">01 · 基础功能</div>
+          <h2 class="title">按名称搜索</h2>
+          <ul class="bullets"><li>输入即筛选</li><li>搜索框聚焦与软键盘</li></ul>
+        </div>
+        <div class="dots"><i class="on"></i><i></i><i></i><i></i><i></i></div>
+        <div class="panel"><img data-layout-allow-overflow src="assets/shots/files-search.jpeg" alt=""><div class="ring-layer" data-layout-allow-overflow><div class="ring" style="left:290.6px;top:42.0px;width:359.5px;height:67.2px"></div></div></div>
+      </div>
+      <div id="s7" class="clip scene chapter" data-start="36.7" data-duration="3.2" data-track-index="7">
+        <div class="no">02</div>
+        <div class="t">存储分析</div>
+        <div class="s">空间占用 · 分类占比 · 可回收项</div>
+        <div class="line"></div>
+      </div>
+      <div id="s8" class="clip scene shot split" data-start="39.9" data-duration="5.5" data-track-index="0">
+        <div class="brand" data-layout-ignore><b>文件匣</b> FileBox</div>
+        <div class="col">
+          <div class="chip">02 · 存储分析</div>
+          <h2 class="title">空间占用与分类占比</h2>
+          <ul class="bullets"><li>72.1 MB · 15 个文件</li><li>按类型统计占比</li><li>占用最大的文件排行</li></ul>
+        </div>
+        <div class="dots"><i></i><i class="on"></i><i></i><i></i><i></i></div>
+        <div class="panel"><img data-layout-allow-overflow src="assets/shots/storage-summary.jpeg" alt=""></div>
+      </div>
+      <div id="s9" class="clip scene shot split" data-start="45.4" data-duration="5.0" data-track-index="1">
+        <div class="brand" data-layout-ignore><b>文件匣</b> FileBox</div>
+        <div class="col">
+          <div class="chip">02 · 存储分析</div>
+          <h2 class="title">大文件与可回收空间</h2>
+          <ul class="bullets"><li>按占用排序</li><li>空文件夹 / 临时文件 / 残留分片</li></ul>
+        </div>
+        <div class="dots"><i></i><i class="on"></i><i></i><i></i><i></i></div>
+        <div class="panel"><img data-layout-allow-overflow src="assets/shots/storage-recycle.jpeg" alt=""><div class="ring-layer" data-layout-allow-overflow><div class="ring" style="left:1166.6px;top:598.5px;width:126.0px;height:52.0px"></div></div></div>
+      </div>
+      <div id="s10" class="clip scene shot split" data-start="50.4" data-duration="5.0" data-track-index="2">
+        <div class="brand" data-layout-ignore><b>文件匣</b> FileBox</div>
+        <div class="col">
+          <div class="chip">02 · 存储分析</div>
+          <h2 class="title">识别残留分片</h2>
+          <ul class="bullets"><li>.filebox-part-* 临时分片</li><li>3 项 · 约 878.9 KB</li></ul>
+        </div>
+        <div class="dots"><i></i><i class="on"></i><i></i><i></i><i></i></div>
+        <div class="panel"><img data-layout-allow-overflow src="assets/shots/storage-shard.jpeg" alt=""></div>
+      </div>
+      <div id="s11" class="clip scene shot split" data-start="55.4" data-duration="4.5" data-track-index="3">
+        <div class="brand" data-layout-ignore><b>文件匣</b> FileBox</div>
+        <div class="col">
+          <div class="chip">02 · 存储分析</div>
+          <h2 class="title">一键清理确认</h2>
+          <ul class="bullets"><li>将删除 3 项</li><li>预计释放 878.9 KB</li></ul>
+        </div>
+        <div class="dots"><i></i><i class="on"></i><i></i><i></i><i></i></div>
+        <div class="panel"><img data-layout-allow-overflow src="assets/shots/storage-confirm.jpeg" alt=""><div class="ring-layer" data-layout-allow-overflow><div class="ring" style="left:369.6px;top:253.3px;width:604.8px;height:251.4px"></div></div></div>
+      </div>
+      <div id="s12" class="clip scene shot split" data-start="59.9" data-duration="5.0" data-track-index="4">
+        <div class="brand" data-layout-ignore><b>文件匣</b> FileBox</div>
+        <div class="col">
+          <div class="chip">02 · 存储分析</div>
+          <h2 class="title">清理后即时刷新</h2>
+          <ul class="bullets"><li>分类占比同步更新</li><li>大文件列表与可回收项重算</li></ul>
+        </div>
+        <div class="dots"><i></i><i class="on"></i><i></i><i></i><i></i></div>
+        <div class="panel"><img data-layout-allow-overflow src="assets/shots/storage-cleaned.jpeg" alt=""></div>
+      </div>
+      <div id="s13" class="clip scene chapter" data-start="64.9" data-duration="3.2" data-track-index="5">
+        <div class="no">03</div>
+        <div class="t">文件安全空间</div>
+        <div class="s">PBKDF2-SHA256 派生密钥 · AES-256-GCM 加密</div>
+        <div class="line"></div>
+      </div>
+      <div id="s14" class="clip scene shot split" data-start="68.1" data-duration="5.0" data-track-index="6">
+        <div class="brand" data-layout-ignore><b>文件匣</b> FileBox</div>
+        <div class="col">
+          <div class="chip">03 · 文件安全空间</div>
+          <h2 class="title">启用加密空间</h2>
+          <ul class="bullets"><li>密码至少 8 位</li><li>密钥由密码派生，不落盘</li></ul>
+        </div>
+        <div class="dots"><i></i><i></i><i class="on"></i><i></i><i></i></div>
+        <div class="panel"><img data-layout-allow-overflow src="assets/shots/vault-setup.jpeg" alt=""></div>
+      </div>
+      <div id="s15" class="clip scene shot split" data-start="73.1" data-duration="4.5" data-track-index="7">
+        <div class="brand" data-layout-ignore><b>文件匣</b> FileBox</div>
+        <div class="col">
+          <div class="chip">03 · 文件安全空间</div>
+          <h2 class="title">密文与索引</h2>
+          <ul class="bullets"><li>已加密 1 个文件</li><li>密文 .fbx + index.json</li></ul>
+        </div>
+        <div class="dots"><i></i><i></i><i class="on"></i><i></i><i></i></div>
+        <div class="panel"><img data-layout-allow-overflow src="assets/shots/vault-item.jpeg" alt=""></div>
+      </div>
+      <div id="s16" class="clip scene shot split" data-start="77.6" data-duration="4.5" data-track-index="0">
+        <div class="brand" data-layout-ignore><b>文件匣</b> FileBox</div>
+        <div class="col">
+          <div class="chip">03 · 文件安全空间</div>
+          <h2 class="title">错误密码被拒</h2>
+          <ul class="bullets"><li>提示密码不正确</li><li>解锁按钮保持禁用</li></ul>
+        </div>
+        <div class="dots"><i></i><i></i><i class="on"></i><i></i><i></i></div>
+        <div class="panel"><img data-layout-allow-overflow src="assets/shots/vault-wrong.jpeg" alt=""></div>
+      </div>
+      <div id="s17" class="clip scene shot split" data-start="82.1" data-duration="4.5" data-track-index="1">
+        <div class="brand" data-layout-ignore><b>文件匣</b> FileBox</div>
+        <div class="col">
+          <div class="chip">03 · 文件安全空间</div>
+          <h2 class="title">正确密码解锁</h2>
+          <ul class="bullets"><li>解锁后可见密文条目</li><li>可还原或删除</li></ul>
+        </div>
+        <div class="dots"><i></i><i></i><i class="on"></i><i></i><i></i></div>
+        <div class="panel"><img data-layout-allow-overflow src="assets/shots/vault-unlocked.jpeg" alt=""></div>
+      </div>
+      <div id="s18" class="clip scene shot split" data-start="86.6" data-duration="4.5" data-track-index="2">
+        <div class="brand" data-layout-ignore><b>文件匣</b> FileBox</div>
+        <div class="col">
+          <div class="chip">03 · 文件安全空间</div>
+          <h2 class="title">还原或删除</h2>
+          <ul class="bullets"><li>还原到文件库</li><li>从加密空间删除</li></ul>
+        </div>
+        <div class="dots"><i></i><i></i><i class="on"></i><i></i><i></i></div>
+        <div class="panel"><img data-layout-allow-overflow src="assets/shots/vault-menu.jpeg" alt=""><div class="ring-layer" data-layout-allow-overflow><div class="ring" style="left:890.4px;top:273.0px;width:392.7px;height:210.0px"></div></div></div>
+      </div>
+      <div id="s19" class="clip scene shot split" data-start="91.1" data-duration="4.5" data-track-index="3">
+        <div class="brand" data-layout-ignore><b>文件匣</b> FileBox</div>
+        <div class="col">
+          <div class="chip">03 · 文件安全空间</div>
+          <h2 class="title">还原后自动刷新</h2>
+          <ul class="bullets"><li>明文落盘后移除密文与索引</li><li>文件页同步出现该文件</li></ul>
+        </div>
+        <div class="dots"><i></i><i></i><i class="on"></i><i></i><i></i></div>
+        <div class="panel"><img data-layout-allow-overflow src="assets/shots/vault-restored.jpeg" alt=""></div>
+      </div>
+      <div id="s20" class="clip scene shot split" data-start="95.6" data-duration="4.5" data-track-index="4">
+        <div class="brand" data-layout-ignore><b>文件匣</b> FileBox</div>
+        <div class="col">
+          <div class="chip">03 · 文件安全空间</div>
+          <h2 class="title">删除不可恢复</h2>
+          <ul class="bullets"><li>密文删除后无法恢复</li></ul>
+        </div>
+        <div class="dots"><i></i><i></i><i class="on"></i><i></i><i></i></div>
+        <div class="panel"><img data-layout-allow-overflow src="assets/shots/vault-delete.jpeg" alt=""><div class="ring-layer" data-layout-allow-overflow><div class="ring" style="left:318.6px;top:264.6px;width:706.9px;height:226.8px"></div></div></div>
+      </div>
+      <div id="s21" class="clip scene shot split" data-start="100.1" data-duration="4.5" data-track-index="5">
+        <div class="brand" data-layout-ignore><b>文件匣</b> FileBox</div>
+        <div class="col">
+          <div class="chip">03 · 文件安全空间</div>
+          <h2 class="title">修改密码</h2>
+          <ul class="bullets"><li>旧密码立即失效</li><li>新密码可解锁</li></ul>
+        </div>
+        <div class="dots"><i></i><i></i><i class="on"></i><i></i><i></i></div>
+        <div class="panel"><img data-layout-allow-overflow src="assets/shots/vault-passwd.jpeg" alt=""></div>
+      </div>
+      <div id="s22" class="clip scene chapter" data-start="104.6" data-duration="3.2" data-track-index="6">
+        <div class="no">04</div>
+        <div class="t">场景化智能服务</div>
+        <div class="s">时段建议 · 最近打开</div>
+        <div class="line"></div>
+      </div>
+      <div id="s23" class="clip scene shot split" data-start="107.8" data-duration="4.5" data-track-index="7">
+        <div class="brand" data-layout-ignore><b>文件匣</b> FileBox</div>
+        <div class="col">
+          <div class="chip">04 · 场景化建议</div>
+          <h2 class="title">建议页空状态</h2>
+          <ul class="bullets"><li>打开几个文件后</li><li>按时段给出建议</li></ul>
+        </div>
+        <div class="dots"><i></i><i></i><i></i><i class="on"></i><i></i></div>
+        <div class="panel"><img data-layout-allow-overflow src="assets/shots/suggest-empty.jpeg" alt=""></div>
+      </div>
+      <div id="s24" class="clip scene shot split" data-start="112.3" data-duration="5.5" data-track-index="0">
+        <div class="brand" data-layout-ignore><b>文件匣</b> FileBox</div>
+        <div class="col">
+          <div class="chip">04 · 场景化建议</div>
+          <h2 class="title">时段建议与最近打开</h2>
+          <ul class="bullets"><li>下午 · 工作时段 · 14:06</li><li>最近打开 旅行视频.mp4</li><li>打开次数与时间</li></ul>
+        </div>
+        <div class="dots"><i></i><i></i><i></i><i class="on"></i><i></i></div>
+        <div class="panel"><img data-layout-allow-overflow src="assets/shots/suggest-list.jpeg" alt=""><div class="ring-layer" data-layout-allow-overflow><div class="ring" style="left:25.2px;top:252.0px;width:394.8px;height:134.4px"></div></div></div>
+      </div>
+      <div id="s25" class="clip scene shot wide" data-start="117.8" data-duration="4.5" data-track-index="1">
+        <div class="brand" data-layout-ignore><b>文件匣</b> FileBox</div>
+        <div class="chip top">04 · 场景化建议</div>
+        <div class="panel"><img data-layout-allow-overflow src="assets/shots/gallery-open.jpeg" alt=""></div>
+        <div class="cap"><div class="t">系统图库打开</div><div class="d">点击文件行直接预览，打开记录写入最近使用</div></div>
+      </div>
+      <div id="s26" class="clip scene chapter" data-start="122.3" data-duration="3.2" data-track-index="2">
+        <div class="no">05</div>
+        <div class="t">元服务卡片</div>
+        <div class="s">桌面卡片 · 搜索直达 · 最近文件直达</div>
+        <div class="line"></div>
+      </div>
+      <div id="s27" class="clip scene shot wide" data-start="125.5" data-duration="4.5" data-track-index="3">
+        <div class="brand" data-layout-ignore><b>文件匣</b> FileBox</div>
+        <div class="chip top">05 · 元服务卡片</div>
+        <div class="panel"><img data-layout-allow-overflow src="assets/shots/desktop-icon.jpeg" alt=""></div>
+        <div class="cap"><div class="t">长按应用图标</div><div class="d">在桌面长按「文件匣」</div></div>
+      </div>
+      <div id="s28" class="clip scene shot wide" data-start="130.0" data-duration="4.5" data-track-index="4">
+        <div class="brand" data-layout-ignore><b>文件匣</b> FileBox</div>
+        <div class="chip top">05 · 元服务卡片</div>
+        <div class="panel"><img data-layout-allow-overflow src="assets/shots/desktop-menu.jpeg" alt=""><div class="ring-layer" data-layout-allow-overflow><div class="ring" style="left:506.0px;top:580.8px;width:396.0px;height:50.6px"></div></div></div>
+        <div class="cap"><div class="t">选择「卡片」</div><div class="d">长按菜单 → 卡片</div></div>
+      </div>
+      <div id="s29" class="clip scene shot wide" data-start="134.5" data-duration="5.0" data-track-index="5">
+        <div class="brand" data-layout-ignore><b>文件匣</b> FileBox</div>
+        <div class="chip top">05 · 元服务卡片</div>
+        <div class="panel"><img data-layout-allow-overflow src="assets/shots/card-preview.jpeg" alt=""><div class="ring-layer" data-layout-allow-overflow><div class="ring" style="left:527.5px;top:214.5px;width:353.1px;height:351.5px"></div></div></div>
+        <div class="cap"><div class="t">卡片预览并添加</div><div class="d">在桌面搜索文件、查看最近打开与存储占用</div></div>
+      </div>
+      <div id="s30" class="clip scene shot wide" data-start="139.5" data-duration="5.5" data-track-index="6">
+        <div class="brand" data-layout-ignore><b>文件匣</b> FileBox</div>
+        <div class="chip top">05 · 元服务卡片</div>
+        <div class="panel"><img data-layout-allow-overflow src="assets/shots/card-live.jpeg" alt=""><div class="ring-layer" data-layout-allow-overflow><div class="ring" style="left:413.6px;top:113.5px;width:580.8px;height:562.3px"></div></div></div>
+        <div class="cap"><div class="t">卡片显示真实数据</div><div class="d">时段标签 · 最近打开 · 71.3 MB / 13 个文件 · 无需清理</div></div>
+      </div>
+      <div id="s31" class="clip scene shot split" data-start="145.0" data-duration="4.5" data-track-index="7">
+        <div class="brand" data-layout-ignore><b>文件匣</b> FileBox</div>
+        <div class="col">
+          <div class="chip">05 · 元服务卡片</div>
+          <h2 class="title">点卡片搜索框</h2>
+          <ul class="bullets"><li>应用打开并聚焦搜索框</li><li>软键盘直接弹出</li></ul>
+        </div>
+        <div class="dots"><i></i><i></i><i></i><i></i><i class="on"></i></div>
+        <div class="panel"><img data-layout-allow-overflow src="assets/shots/files-search-card.jpeg" alt=""><div class="ring-layer" data-layout-allow-overflow><div class="ring" style="left:290.6px;top:42.0px;width:359.5px;height:67.2px"></div></div></div>
+      </div>
+      <div id="s32" class="clip scene shot wide" data-start="149.5" data-duration="4.5" data-track-index="0">
+        <div class="brand" data-layout-ignore><b>文件匣</b> FileBox</div>
+        <div class="chip top">05 · 元服务卡片</div>
+        <div class="panel"><img data-layout-allow-overflow src="assets/shots/gallery-open-card.jpeg" alt=""></div>
+        <div class="cap"><div class="t">点卡片最近文件</div><div class="d">直接用系统图库打开该文件</div></div>
+      </div>
+      <div id="s33" class="clip scene info" data-start="154.0" data-duration="10.0" data-track-index="1">
+        <div class="h">工程与<span>合规</span></div>
+        <div class="cols">
+          <div class="c"><h3>技术栈</h3><ul><li>OpenHarmony SDK 26.0.0 · runtimeOS OpenHarmony</li><li>标准系统，高于 4.0 Release 要求</li><li>设备类型 default / tablet · 宽屏自适应 720vp</li><li>ArkTS + Stage 模型 · FormExtensionAbility 卡片</li><li>脚本化签名：release/entry-default-signed.hap</li></ul></div>
+          <div class="c"><h3>验证与已知限制</h3><ul><li>QEMU x86_64 实机全流程验证</li><li>保险箱：PBKDF2-SHA256 派生 + AES-256-GCM</li><li>已知限制：未实现跨设备分布式文件流转</li><li>（无第二台设备，未实跑验证）</li><li>源码与 HAP：github.com/Ankh0000/harmony-filebox</li></ul></div>
+        </div>
+      </div>
+      <div id="s34" class="clip scene outro" data-start="164.0" data-duration="7.0" data-track-index="2">
+        <div class="t">文件匣<span>FileBox</span></div>
+        <div class="s">基于 OpenHarmony 的智能文件管理器</div>
+        <div class="r">github.com/Ankh0000/harmony-filebox</div>
+        <div class="th">谢谢观看</div>
+      </div>
+      <div id="progress"><div id="progress-fill"></div></div>
+    </div>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#progress-fill", {scaleX: 0}, {scaleX: 1, duration: 171.0, ease: "none"}, 0);
+
+      tl.fromTo("#s0 .bg", {scale: 1.10}, {scale: 1.0, duration: 7.0, ease: "power1.out"}, 0.0);
+      tl.fromTo("#s0 .chip", {x: -24}, {x: 0, duration: 0.6, ease: "power3.out"}, 0.0);
+      tl.fromTo("#s0 .t", {scale: 1.06}, {scale: 1, duration: 1.2, ease: "power3.out"}, 0.0);
+      tl.fromTo("#s0 .s", {opacity: 0, y: 24}, {opacity: 1, y: 0, duration: 0.6, ease: "power3.out"}, 0.5);
+      tl.fromTo("#s0 .tags span", {opacity: 0, y: 18}, {opacity: 1, y: 0, duration: 0.45, ease: "power3.out", stagger: 0.14}, 1.2);
+      tl.to("#s0", {opacity: 0, duration: 0.4, ease: "power1.in"}, 8.6);
+      tl.fromTo("#s1 .no", {opacity: 0, x: -80}, {opacity: 1, x: 0, duration: 0.55, ease: "power3.out"}, 9.0);
+      tl.fromTo("#s1 .t", {opacity: 0, y: 30}, {opacity: 1, y: 0, duration: 0.55, ease: "power3.out"}, 9.12);
+      tl.fromTo("#s1 .s", {opacity: 0, y: 22}, {opacity: 1, y: 0, duration: 0.5, ease: "power3.out"}, 9.28);
+      tl.fromTo("#s1 .line", {scaleX: 0}, {scaleX: 1, duration: 0.6, ease: "power3.out"}, 9.2);
+      tl.to("#s1", {opacity: 0, duration: 0.3, ease: "power1.in"}, 11.899999999999999);
+      tl.fromTo("#s2 .panel", {opacity: 0, x: 50, scale: 0.985}, {opacity: 1, x: 0, scale: 1, duration: 0.6, ease: "power3.out"}, 12.2);
+      tl.fromTo("#s2 .brand", {opacity: 0}, {opacity: 1, duration: 0.4}, 12.2);
+      tl.fromTo("#s2 .chip", {opacity: 0, y: 18}, {opacity: 1, y: 0, duration: 0.45, ease: "power3.out"}, 12.299999999999999);
+      tl.fromTo("#s2 .title", {opacity: 0, y: 22}, {opacity: 1, y: 0, duration: 0.5, ease: "power3.out"}, 12.399999999999999);
+      tl.fromTo("#s2 .bullets li", {opacity: 0, x: -18}, {opacity: 1, x: 0, duration: 0.45, ease: "power3.out", stagger: 0.12}, 12.6);
+      tl.fromTo("#s2 .dots", {opacity: 0}, {opacity: 1, duration: 0.4}, 12.5);
+      tl.fromTo("#s2 .panel img", {x: 0, y: 0, scale: 1}, {x: 335.48, y: 63.00, scale: 1.500, duration: 1.2, ease: "power2.inOut"}, 12.549999999999999);
+      tl.to("#s2 .panel img", {x: 345.54, y: 64.89, scale: 1.545, duration: 3.60, ease: "none"}, 13.750);
+      tl.to("#s2", {opacity: 0, duration: 0.25, ease: "power1.in"}, 17.45);
+      tl.fromTo("#s3 .panel", {opacity: 0, x: 50, scale: 0.985}, {opacity: 1, x: 0, scale: 1, duration: 0.6, ease: "power3.out"}, 17.7);
+      tl.fromTo("#s3 .brand", {opacity: 0}, {opacity: 1, duration: 0.4}, 17.7);
+      tl.fromTo("#s3 .chip", {opacity: 0, y: 18}, {opacity: 1, y: 0, duration: 0.45, ease: "power3.out"}, 17.8);
+      tl.fromTo("#s3 .title", {opacity: 0, y: 22}, {opacity: 1, y: 0, duration: 0.5, ease: "power3.out"}, 17.9);
+      tl.fromTo("#s3 .bullets li", {opacity: 0, x: -18}, {opacity: 1, x: 0, duration: 0.45, ease: "power3.out", stagger: 0.12}, 18.099999999999998);
+      tl.fromTo("#s3 .dots", {opacity: 0}, {opacity: 1, duration: 0.4}, 18.0);
+      tl.fromTo("#s3 .panel img", {x: 0, y: 0, scale: 1}, {x: 335.48, y: 63.00, scale: 1.500, duration: 1.2, ease: "power2.inOut"}, 18.05);
+      tl.to("#s3 .panel img", {x: 345.54, y: 64.89, scale: 1.545, duration: 3.10, ease: "none"}, 19.250);
+      tl.to("#s3", {opacity: 0, duration: 0.25, ease: "power1.in"}, 22.45);
+      tl.fromTo("#s4 .panel", {opacity: 0, x: 50, scale: 0.985}, {opacity: 1, x: 0, scale: 1, duration: 0.6, ease: "power3.out"}, 22.7);
+      tl.fromTo("#s4 .brand", {opacity: 0}, {opacity: 1, duration: 0.4}, 22.7);
+      tl.fromTo("#s4 .chip", {opacity: 0, y: 18}, {opacity: 1, y: 0, duration: 0.45, ease: "power3.out"}, 22.8);
+      tl.fromTo("#s4 .title", {opacity: 0, y: 22}, {opacity: 1, y: 0, duration: 0.5, ease: "power3.out"}, 22.9);
+      tl.fromTo("#s4 .bullets li", {opacity: 0, x: -18}, {opacity: 1, x: 0, duration: 0.45, ease: "power3.out", stagger: 0.12}, 23.099999999999998);
+      tl.fromTo("#s4 .dots", {opacity: 0}, {opacity: 1, duration: 0.4}, 23.0);
+      tl.fromTo("#s4 .panel img", {x: 0, y: 0, scale: 1}, {x: -672.00, y: 60.90, scale: 2.000, duration: 1.2, ease: "power2.inOut"}, 23.05);
+      tl.to("#s4 .panel img", {x: -692.16, y: 62.73, scale: 2.060, duration: 3.10, ease: "none"}, 24.250);
+      tl.fromTo("#s4 .ring", {opacity: 0, scale: 1.18}, {opacity: 1, scale: 1, duration: 0.45, ease: "power3.out"}, 24.4);
+      tl.to("#s4 .ring", {scale: 1.05, duration: 0.7, ease: "sine.inOut", repeat: 3, yoyo: true}, 24.9);
+      tl.to("#s4 .ring-layer", {scale: 1.03, duration: 3.10, ease: "none"}, 24.250);
+      tl.to("#s4", {opacity: 0, duration: 0.25, ease: "power1.in"}, 27.45);
+      tl.fromTo("#s5 .panel", {opacity: 0, x: 50, scale: 0.985}, {opacity: 1, x: 0, scale: 1, duration: 0.6, ease: "power3.out"}, 27.7);
+      tl.fromTo("#s5 .brand", {opacity: 0}, {opacity: 1, duration: 0.4}, 27.7);
+      tl.fromTo("#s5 .chip", {opacity: 0, y: 18}, {opacity: 1, y: 0, duration: 0.45, ease: "power3.out"}, 27.8);
+      tl.fromTo("#s5 .title", {opacity: 0, y: 22}, {opacity: 1, y: 0, duration: 0.5, ease: "power3.out"}, 27.9);
+      tl.fromTo("#s5 .bullets li", {opacity: 0, x: -18}, {opacity: 1, x: 0, duration: 0.45, ease: "power3.out", stagger: 0.12}, 28.099999999999998);
+      tl.fromTo("#s5 .dots", {opacity: 0}, {opacity: 1, duration: 0.4}, 28.0);
+      tl.fromTo("#s5 .panel img", {x: 0, y: 0, scale: 1}, {x: 806.40, y: 23.10, scale: 2.200, duration: 1.2, ease: "power2.inOut"}, 28.05);
+      tl.to("#s5 .panel img", {x: 830.59, y: 23.79, scale: 2.266, duration: 2.60, ease: "none"}, 29.250);
+      tl.fromTo("#s5 .ring", {opacity: 0, scale: 1.18}, {opacity: 1, scale: 1, duration: 0.45, ease: "power3.out"}, 29.4);
+      tl.to("#s5 .ring", {scale: 1.05, duration: 0.7, ease: "sine.inOut", repeat: 3, yoyo: true}, 29.9);
+      tl.to("#s5 .ring-layer", {scale: 1.03, duration: 2.60, ease: "none"}, 29.250);
+      tl.to("#s5", {opacity: 0, duration: 0.25, ease: "power1.in"}, 31.950000000000003);
+      tl.fromTo("#s6 .panel", {opacity: 0, x: 50, scale: 0.985}, {opacity: 1, x: 0, scale: 1, duration: 0.6, ease: "power3.out"}, 32.2);
+      tl.fromTo("#s6 .brand", {opacity: 0}, {opacity: 1, duration: 0.4}, 32.2);
+      tl.fromTo("#s6 .chip", {opacity: 0, y: 18}, {opacity: 1, y: 0, duration: 0.45, ease: "power3.out"}, 32.300000000000004);
+      tl.fromTo("#s6 .title", {opacity: 0, y: 22}, {opacity: 1, y: 0, duration: 0.5, ease: "power3.out"}, 32.400000000000006);
+      tl.fromTo("#s6 .bullets li", {opacity: 0, x: -18}, {opacity: 1, x: 0, duration: 0.45, ease: "power3.out", stagger: 0.12}, 32.6);
+      tl.fromTo("#s6 .dots", {opacity: 0}, {opacity: 1, duration: 0.4}, 32.5);
+      tl.fromTo("#s6 .panel img", {x: 0, y: 0, scale: 1}, {x: 403.20, y: -67.20, scale: 1.600, duration: 1.2, ease: "power2.inOut"}, 32.550000000000004);
+      tl.to("#s6 .panel img", {x: 415.30, y: -69.22, scale: 1.648, duration: 2.60, ease: "none"}, 33.750);
+      tl.fromTo("#s6 .ring", {opacity: 0, scale: 1.18}, {opacity: 1, scale: 1, duration: 0.45, ease: "power3.out"}, 33.900000000000006);
+      tl.to("#s6 .ring", {scale: 1.05, duration: 0.7, ease: "sine.inOut", repeat: 3, yoyo: true}, 34.400000000000006);
+      tl.to("#s6 .ring-layer", {scale: 1.03, duration: 2.60, ease: "none"}, 33.750);
+      tl.to("#s6", {opacity: 0, duration: 0.25, ease: "power1.in"}, 36.45);
+      tl.fromTo("#s7 .no", {opacity: 0, x: -80}, {opacity: 1, x: 0, duration: 0.55, ease: "power3.out"}, 36.7);
+      tl.fromTo("#s7 .t", {opacity: 0, y: 30}, {opacity: 1, y: 0, duration: 0.55, ease: "power3.out"}, 36.82);
+      tl.fromTo("#s7 .s", {opacity: 0, y: 22}, {opacity: 1, y: 0, duration: 0.5, ease: "power3.out"}, 36.980000000000004);
+      tl.fromTo("#s7 .line", {scaleX: 0}, {scaleX: 1, duration: 0.6, ease: "power3.out"}, 36.900000000000006);
+      tl.to("#s7", {opacity: 0, duration: 0.3, ease: "power1.in"}, 39.60000000000001);
+      tl.fromTo("#s8 .panel", {opacity: 0, x: 50, scale: 0.985}, {opacity: 1, x: 0, scale: 1, duration: 0.6, ease: "power3.out"}, 39.9);
+      tl.fromTo("#s8 .brand", {opacity: 0}, {opacity: 1, duration: 0.4}, 39.9);
+      tl.fromTo("#s8 .chip", {opacity: 0, y: 18}, {opacity: 1, y: 0, duration: 0.45, ease: "power3.out"}, 40.0);
+      tl.fromTo("#s8 .title", {opacity: 0, y: 22}, {opacity: 1, y: 0, duration: 0.5, ease: "power3.out"}, 40.1);
+      tl.fromTo("#s8 .bullets li", {opacity: 0, x: -18}, {opacity: 1, x: 0, duration: 0.45, ease: "power3.out", stagger: 0.12}, 40.3);
+      tl.fromTo("#s8 .dots", {opacity: 0}, {opacity: 1, duration: 0.4}, 40.199999999999996);
+      tl.fromTo("#s8 .panel img", {x: 0, y: 0, scale: 1}, {x: 268.80, y: 14.70, scale: 1.400, duration: 1.2, ease: "power2.inOut"}, 40.25);
+      tl.to("#s8 .panel img", {x: 276.86, y: 15.14, scale: 1.442, duration: 3.60, ease: "none"}, 41.450);
+      tl.to("#s8", {opacity: 0, duration: 0.25, ease: "power1.in"}, 45.15);
+      tl.fromTo("#s9 .panel", {opacity: 0, x: 50, scale: 0.985}, {opacity: 1, x: 0, scale: 1, duration: 0.6, ease: "power3.out"}, 45.4);
+      tl.fromTo("#s9 .brand", {opacity: 0}, {opacity: 1, duration: 0.4}, 45.4);
+      tl.fromTo("#s9 .chip", {opacity: 0, y: 18}, {opacity: 1, y: 0, duration: 0.45, ease: "power3.out"}, 45.5);
+      tl.fromTo("#s9 .title", {opacity: 0, y: 22}, {opacity: 1, y: 0, duration: 0.5, ease: "power3.out"}, 45.6);
+      tl.fromTo("#s9 .bullets li", {opacity: 0, x: -18}, {opacity: 1, x: 0, duration: 0.45, ease: "power3.out", stagger: 0.12}, 45.8);
+      tl.fromTo("#s9 .dots", {opacity: 0}, {opacity: 1, duration: 0.4}, 45.699999999999996);
+      tl.fromTo("#s9 .panel img", {x: 0, y: 0, scale: 1}, {x: -335.48, y: -189.00, scale: 1.500, duration: 1.2, ease: "power2.inOut"}, 45.75);
+      tl.to("#s9 .panel img", {x: -345.54, y: -194.67, scale: 1.545, duration: 3.10, ease: "none"}, 46.950);
+      tl.fromTo("#s9 .ring", {opacity: 0, scale: 1.18}, {opacity: 1, scale: 1, duration: 0.45, ease: "power3.out"}, 47.1);
+      tl.to("#s9 .ring", {scale: 1.05, duration: 0.7, ease: "sine.inOut", repeat: 3, yoyo: true}, 47.6);
+      tl.to("#s9 .ring-layer", {scale: 1.03, duration: 3.10, ease: "none"}, 46.950);
+      tl.to("#s9", {opacity: 0, duration: 0.25, ease: "power1.in"}, 50.15);
+      tl.fromTo("#s10 .panel", {opacity: 0, x: 50, scale: 0.985}, {opacity: 1, x: 0, scale: 1, duration: 0.6, ease: "power3.out"}, 50.4);
+      tl.fromTo("#s10 .brand", {opacity: 0}, {opacity: 1, duration: 0.4}, 50.4);
+      tl.fromTo("#s10 .chip", {opacity: 0, y: 18}, {opacity: 1, y: 0, duration: 0.45, ease: "power3.out"}, 50.5);
+      tl.fromTo("#s10 .title", {opacity: 0, y: 22}, {opacity: 1, y: 0, duration: 0.5, ease: "power3.out"}, 50.6);
+      tl.fromTo("#s10 .bullets li", {opacity: 0, x: -18}, {opacity: 1, x: 0, duration: 0.45, ease: "power3.out", stagger: 0.12}, 50.8);
+      tl.fromTo("#s10 .dots", {opacity: 0}, {opacity: 1, duration: 0.4}, 50.699999999999996);
+      tl.fromTo("#s10 .panel img", {x: 0, y: 0, scale: 1}, {x: -335.48, y: -189.00, scale: 1.500, duration: 1.2, ease: "power2.inOut"}, 50.75);
+      tl.to("#s10 .panel img", {x: -345.54, y: -194.67, scale: 1.545, duration: 3.10, ease: "none"}, 51.950);
+      tl.to("#s10", {opacity: 0, duration: 0.25, ease: "power1.in"}, 55.15);
+      tl.fromTo("#s11 .panel", {opacity: 0, x: 50, scale: 0.985}, {opacity: 1, x: 0, scale: 1, duration: 0.6, ease: "power3.out"}, 55.4);
+      tl.fromTo("#s11 .brand", {opacity: 0}, {opacity: 1, duration: 0.4}, 55.4);
+      tl.fromTo("#s11 .chip", {opacity: 0, y: 18}, {opacity: 1, y: 0, duration: 0.45, ease: "power3.out"}, 55.5);
+      tl.fromTo("#s11 .title", {opacity: 0, y: 22}, {opacity: 1, y: 0, duration: 0.5, ease: "power3.out"}, 55.6);
+      tl.fromTo("#s11 .bullets li", {opacity: 0, x: -18}, {opacity: 1, x: 0, duration: 0.45, ease: "power3.out", stagger: 0.12}, 55.8);
+      tl.fromTo("#s11 .dots", {opacity: 0}, {opacity: 1, duration: 0.4}, 55.699999999999996);
+      tl.fromTo("#s11 .panel img", {x: 0, y: 0, scale: 1}, {x: 51.03, y: -24.57, scale: 1.800, duration: 1.2, ease: "power2.inOut"}, 55.75);
+      tl.to("#s11 .panel img", {x: 52.56, y: -25.31, scale: 1.854, duration: 2.60, ease: "none"}, 56.950);
+      tl.fromTo("#s11 .ring", {opacity: 0, scale: 1.18}, {opacity: 1, scale: 1, duration: 0.45, ease: "power3.out"}, 57.1);
+      tl.to("#s11 .ring", {scale: 1.05, duration: 0.7, ease: "sine.inOut", repeat: 3, yoyo: true}, 57.6);
+      tl.to("#s11 .ring-layer", {scale: 1.03, duration: 2.60, ease: "none"}, 56.950);
+      tl.to("#s11", {opacity: 0, duration: 0.25, ease: "power1.in"}, 59.65);
+      tl.fromTo("#s12 .panel", {opacity: 0, x: 50, scale: 0.985}, {opacity: 1, x: 0, scale: 1, duration: 0.6, ease: "power3.out"}, 59.9);
+      tl.fromTo("#s12 .brand", {opacity: 0}, {opacity: 1, duration: 0.4}, 59.9);
+      tl.fromTo("#s12 .chip", {opacity: 0, y: 18}, {opacity: 1, y: 0, duration: 0.45, ease: "power3.out"}, 60.0);
+      tl.fromTo("#s12 .title", {opacity: 0, y: 22}, {opacity: 1, y: 0, duration: 0.5, ease: "power3.out"}, 60.1);
+      tl.fromTo("#s12 .bullets li", {opacity: 0, x: -18}, {opacity: 1, x: 0, duration: 0.45, ease: "power3.out", stagger: 0.12}, 60.3);
+      tl.fromTo("#s12 .dots", {opacity: 0}, {opacity: 1, duration: 0.4}, 60.199999999999996);
+      tl.fromTo("#s12 .panel img", {x: 0, y: 0, scale: 1}, {x: 335.48, y: -94.50, scale: 1.500, duration: 1.2, ease: "power2.inOut"}, 60.25);
+      tl.to("#s12 .panel img", {x: 345.54, y: -97.34, scale: 1.545, duration: 3.10, ease: "none"}, 61.450);
+      tl.to("#s12", {opacity: 0, duration: 0.25, ease: "power1.in"}, 64.65);
+      tl.fromTo("#s13 .no", {opacity: 0, x: -80}, {opacity: 1, x: 0, duration: 0.55, ease: "power3.out"}, 64.9);
+      tl.fromTo("#s13 .t", {opacity: 0, y: 30}, {opacity: 1, y: 0, duration: 0.55, ease: "power3.out"}, 65.02000000000001);
+      tl.fromTo("#s13 .s", {opacity: 0, y: 22}, {opacity: 1, y: 0, duration: 0.5, ease: "power3.out"}, 65.18);
+      tl.fromTo("#s13 .line", {scaleX: 0}, {scaleX: 1, duration: 0.6, ease: "power3.out"}, 65.10000000000001);
+      tl.to("#s13", {opacity: 0, duration: 0.3, ease: "power1.in"}, 67.80000000000001);
+      tl.fromTo("#s14 .panel", {opacity: 0, x: 50, scale: 0.985}, {opacity: 1, x: 0, scale: 1, duration: 0.6, ease: "power3.out"}, 68.1);
+      tl.fromTo("#s14 .brand", {opacity: 0}, {opacity: 1, duration: 0.4}, 68.1);
+      tl.fromTo("#s14 .chip", {opacity: 0, y: 18}, {opacity: 1, y: 0, duration: 0.45, ease: "power3.out"}, 68.19999999999999);
+      tl.fromTo("#s14 .title", {opacity: 0, y: 22}, {opacity: 1, y: 0, duration: 0.5, ease: "power3.out"}, 68.3);
+      tl.fromTo("#s14 .bullets li", {opacity: 0, x: -18}, {opacity: 1, x: 0, duration: 0.45, ease: "power3.out", stagger: 0.12}, 68.5);
+      tl.fromTo("#s14 .dots", {opacity: 0}, {opacity: 1, duration: 0.4}, 68.39999999999999);
+      tl.fromTo("#s14 .panel img", {x: 0, y: 0, scale: 1}, {x: 168.00, y: -13.12, scale: 1.250, duration: 1.2, ease: "power2.inOut"}, 68.44999999999999);
+      tl.to("#s14 .panel img", {x: 173.04, y: -13.52, scale: 1.288, duration: 3.10, ease: "none"}, 69.650);
+      tl.to("#s14", {opacity: 0, duration: 0.25, ease: "power1.in"}, 72.85);
+      tl.fromTo("#s15 .panel", {opacity: 0, x: 50, scale: 0.985}, {opacity: 1, x: 0, scale: 1, duration: 0.6, ease: "power3.out"}, 73.1);
+      tl.fromTo("#s15 .brand", {opacity: 0}, {opacity: 1, duration: 0.4}, 73.1);
+      tl.fromTo("#s15 .chip", {opacity: 0, y: 18}, {opacity: 1, y: 0, duration: 0.45, ease: "power3.out"}, 73.19999999999999);
+      tl.fromTo("#s15 .title", {opacity: 0, y: 22}, {opacity: 1, y: 0, duration: 0.5, ease: "power3.out"}, 73.3);
+      tl.fromTo("#s15 .bullets li", {opacity: 0, x: -18}, {opacity: 1, x: 0, duration: 0.45, ease: "power3.out", stagger: 0.12}, 73.5);
+      tl.fromTo("#s15 .dots", {opacity: 0}, {opacity: 1, duration: 0.4}, 73.39999999999999);
+      tl.fromTo("#s15 .panel img", {x: 0, y: 0, scale: 1}, {x: 435.54, y: 116.02, scale: 1.700, duration: 1.2, ease: "power2.inOut"}, 73.44999999999999);
+      tl.to("#s15 .panel img", {x: 448.61, y: 119.51, scale: 1.751, duration: 2.60, ease: "none"}, 74.650);
+      tl.to("#s15", {opacity: 0, duration: 0.25, ease: "power1.in"}, 77.35);
+      tl.fromTo("#s16 .panel", {opacity: 0, x: 50, scale: 0.985}, {opacity: 1, x: 0, scale: 1, duration: 0.6, ease: "power3.out"}, 77.6);
+      tl.fromTo("#s16 .brand", {opacity: 0}, {opacity: 1, duration: 0.4}, 77.6);
+      tl.fromTo("#s16 .chip", {opacity: 0, y: 18}, {opacity: 1, y: 0, duration: 0.45, ease: "power3.out"}, 77.69999999999999);
+      tl.fromTo("#s16 .title", {opacity: 0, y: 22}, {opacity: 1, y: 0, duration: 0.5, ease: "power3.out"}, 77.8);
+      tl.fromTo("#s16 .bullets li", {opacity: 0, x: -18}, {opacity: 1, x: 0, duration: 0.45, ease: "power3.out", stagger: 0.12}, 78.0);
+      tl.fromTo("#s16 .dots", {opacity: 0}, {opacity: 1, duration: 0.4}, 77.89999999999999);
+      tl.fromTo("#s16 .panel img", {x: 0, y: 0, scale: 1}, {x: 435.54, y: 116.02, scale: 1.700, duration: 1.2, ease: "power2.inOut"}, 77.94999999999999);
+      tl.to("#s16 .panel img", {x: 448.61, y: 119.51, scale: 1.751, duration: 2.60, ease: "none"}, 79.150);
+      tl.to("#s16", {opacity: 0, duration: 0.25, ease: "power1.in"}, 81.85);
+      tl.fromTo("#s17 .panel", {opacity: 0, x: 50, scale: 0.985}, {opacity: 1, x: 0, scale: 1, duration: 0.6, ease: "power3.out"}, 82.1);
+      tl.fromTo("#s17 .brand", {opacity: 0}, {opacity: 1, duration: 0.4}, 82.1);
+      tl.fromTo("#s17 .chip", {opacity: 0, y: 18}, {opacity: 1, y: 0, duration: 0.45, ease: "power3.out"}, 82.19999999999999);
+      tl.fromTo("#s17 .title", {opacity: 0, y: 22}, {opacity: 1, y: 0, duration: 0.5, ease: "power3.out"}, 82.3);
+      tl.fromTo("#s17 .bullets li", {opacity: 0, x: -18}, {opacity: 1, x: 0, duration: 0.45, ease: "power3.out", stagger: 0.12}, 82.5);
+      tl.fromTo("#s17 .dots", {opacity: 0}, {opacity: 1, duration: 0.4}, 82.39999999999999);
+      tl.fromTo("#s17 .panel img", {x: 0, y: 0, scale: 1}, {x: 435.54, y: 116.02, scale: 1.700, duration: 1.2, ease: "power2.inOut"}, 82.44999999999999);
+      tl.to("#s17 .panel img", {x: 448.61, y: 119.51, scale: 1.751, duration: 2.60, ease: "none"}, 83.650);
+      tl.to("#s17", {opacity: 0, duration: 0.25, ease: "power1.in"}, 86.35);
+      tl.fromTo("#s18 .panel", {opacity: 0, x: 50, scale: 0.985}, {opacity: 1, x: 0, scale: 1, duration: 0.6, ease: "power3.out"}, 86.6);
+      tl.fromTo("#s18 .brand", {opacity: 0}, {opacity: 1, duration: 0.4}, 86.6);
+      tl.fromTo("#s18 .chip", {opacity: 0, y: 18}, {opacity: 1, y: 0, duration: 0.45, ease: "power3.out"}, 86.69999999999999);
+      tl.fromTo("#s18 .title", {opacity: 0, y: 22}, {opacity: 1, y: 0, duration: 0.5, ease: "power3.out"}, 86.8);
+      tl.fromTo("#s18 .bullets li", {opacity: 0, x: -18}, {opacity: 1, x: 0, duration: 0.45, ease: "power3.out", stagger: 0.12}, 87.0);
+      tl.fromTo("#s18 .dots", {opacity: 0}, {opacity: 1, duration: 0.4}, 86.89999999999999);
+      tl.fromTo("#s18 .panel img", {x: 0, y: 0, scale: 1}, {x: -672.00, y: -90.30, scale: 2.000, duration: 1.2, ease: "power2.inOut"}, 86.94999999999999);
+      tl.to("#s18 .panel img", {x: -692.16, y: -93.01, scale: 2.060, duration: 2.60, ease: "none"}, 88.150);
+      tl.fromTo("#s18 .ring", {opacity: 0, scale: 1.18}, {opacity: 1, scale: 1, duration: 0.45, ease: "power3.out"}, 88.3);
+      tl.to("#s18 .ring", {scale: 1.05, duration: 0.7, ease: "sine.inOut", repeat: 3, yoyo: true}, 88.8);
+      tl.to("#s18 .ring-layer", {scale: 1.03, duration: 2.60, ease: "none"}, 88.150);
+      tl.to("#s18", {opacity: 0, duration: 0.25, ease: "power1.in"}, 90.85);
+      tl.fromTo("#s19 .panel", {opacity: 0, x: 50, scale: 0.985}, {opacity: 1, x: 0, scale: 1, duration: 0.6, ease: "power3.out"}, 91.1);
+      tl.fromTo("#s19 .brand", {opacity: 0}, {opacity: 1, duration: 0.4}, 91.1);
+      tl.fromTo("#s19 .chip", {opacity: 0, y: 18}, {opacity: 1, y: 0, duration: 0.45, ease: "power3.out"}, 91.19999999999999);
+      tl.fromTo("#s19 .title", {opacity: 0, y: 22}, {opacity: 1, y: 0, duration: 0.5, ease: "power3.out"}, 91.3);
+      tl.fromTo("#s19 .bullets li", {opacity: 0, x: -18}, {opacity: 1, x: 0, duration: 0.45, ease: "power3.out", stagger: 0.12}, 91.5);
+      tl.fromTo("#s19 .dots", {opacity: 0}, {opacity: 1, duration: 0.4}, 91.39999999999999);
+      tl.fromTo("#s19 .panel img", {x: 0, y: 0, scale: 1}, {x: 335.48, y: 63.00, scale: 1.500, duration: 1.2, ease: "power2.inOut"}, 91.44999999999999);
+      tl.to("#s19 .panel img", {x: 345.54, y: 64.89, scale: 1.545, duration: 2.60, ease: "none"}, 92.650);
+      tl.to("#s19", {opacity: 0, duration: 0.25, ease: "power1.in"}, 95.35);
+      tl.fromTo("#s20 .panel", {opacity: 0, x: 50, scale: 0.985}, {opacity: 1, x: 0, scale: 1, duration: 0.6, ease: "power3.out"}, 95.6);
+      tl.fromTo("#s20 .brand", {opacity: 0}, {opacity: 1, duration: 0.4}, 95.6);
+      tl.fromTo("#s20 .chip", {opacity: 0, y: 18}, {opacity: 1, y: 0, duration: 0.45, ease: "power3.out"}, 95.69999999999999);
+      tl.fromTo("#s20 .title", {opacity: 0, y: 22}, {opacity: 1, y: 0, duration: 0.5, ease: "power3.out"}, 95.8);
+      tl.fromTo("#s20 .bullets li", {opacity: 0, x: -18}, {opacity: 1, x: 0, duration: 0.45, ease: "power3.out", stagger: 0.12}, 96.0);
+      tl.fromTo("#s20 .dots", {opacity: 0}, {opacity: 1, duration: 0.4}, 95.89999999999999);
+      tl.fromTo("#s20 .panel img", {x: 0, y: 0, scale: 1}, {x: -0.00, y: -24.57, scale: 1.800, duration: 1.2, ease: "power2.inOut"}, 95.94999999999999);
+      tl.to("#s20 .panel img", {x: -0.00, y: -25.31, scale: 1.854, duration: 2.60, ease: "none"}, 97.150);
+      tl.fromTo("#s20 .ring", {opacity: 0, scale: 1.18}, {opacity: 1, scale: 1, duration: 0.45, ease: "power3.out"}, 97.3);
+      tl.to("#s20 .ring", {scale: 1.05, duration: 0.7, ease: "sine.inOut", repeat: 3, yoyo: true}, 97.8);
+      tl.to("#s20 .ring-layer", {scale: 1.03, duration: 2.60, ease: "none"}, 97.150);
+      tl.to("#s20", {opacity: 0, duration: 0.25, ease: "power1.in"}, 99.85);
+      tl.fromTo("#s21 .panel", {opacity: 0, x: 50, scale: 0.985}, {opacity: 1, x: 0, scale: 1, duration: 0.6, ease: "power3.out"}, 100.1);
+      tl.fromTo("#s21 .brand", {opacity: 0}, {opacity: 1, duration: 0.4}, 100.1);
+      tl.fromTo("#s21 .chip", {opacity: 0, y: 18}, {opacity: 1, y: 0, duration: 0.45, ease: "power3.out"}, 100.19999999999999);
+      tl.fromTo("#s21 .title", {opacity: 0, y: 22}, {opacity: 1, y: 0, duration: 0.5, ease: "power3.out"}, 100.3);
+      tl.fromTo("#s21 .bullets li", {opacity: 0, x: -18}, {opacity: 1, x: 0, duration: 0.45, ease: "power3.out", stagger: 0.12}, 100.5);
+      tl.fromTo("#s21 .dots", {opacity: 0}, {opacity: 1, duration: 0.4}, 100.39999999999999);
+      tl.fromTo("#s21 .panel img", {x: 0, y: 0, scale: 1}, {x: 435.54, y: 116.02, scale: 1.700, duration: 1.2, ease: "power2.inOut"}, 100.44999999999999);
+      tl.to("#s21 .panel img", {x: 448.61, y: 119.51, scale: 1.751, duration: 2.60, ease: "none"}, 101.650);
+      tl.to("#s21", {opacity: 0, duration: 0.25, ease: "power1.in"}, 104.35);
+      tl.fromTo("#s22 .no", {opacity: 0, x: -80}, {opacity: 1, x: 0, duration: 0.55, ease: "power3.out"}, 104.6);
+      tl.fromTo("#s22 .t", {opacity: 0, y: 30}, {opacity: 1, y: 0, duration: 0.55, ease: "power3.out"}, 104.72);
+      tl.fromTo("#s22 .s", {opacity: 0, y: 22}, {opacity: 1, y: 0, duration: 0.5, ease: "power3.out"}, 104.88);
+      tl.fromTo("#s22 .line", {scaleX: 0}, {scaleX: 1, duration: 0.6, ease: "power3.out"}, 104.8);
+      tl.to("#s22", {opacity: 0, duration: 0.3, ease: "power1.in"}, 107.5);
+      tl.fromTo("#s23 .panel", {opacity: 0, x: 50, scale: 0.985}, {opacity: 1, x: 0, scale: 1, duration: 0.6, ease: "power3.out"}, 107.8);
+      tl.fromTo("#s23 .brand", {opacity: 0}, {opacity: 1, duration: 0.4}, 107.8);
+      tl.fromTo("#s23 .chip", {opacity: 0, y: 18}, {opacity: 1, y: 0, duration: 0.45, ease: "power3.out"}, 107.89999999999999);
+      tl.fromTo("#s23 .title", {opacity: 0, y: 22}, {opacity: 1, y: 0, duration: 0.5, ease: "power3.out"}, 108.0);
+      tl.fromTo("#s23 .bullets li", {opacity: 0, x: -18}, {opacity: 1, x: 0, duration: 0.45, ease: "power3.out", stagger: 0.12}, 108.2);
+      tl.fromTo("#s23 .dots", {opacity: 0}, {opacity: 1, duration: 0.4}, 108.1);
+      tl.fromTo("#s23 .panel img", {x: 0, y: 0, scale: 1}, {x: 335.48, y: 63.00, scale: 1.500, duration: 1.2, ease: "power2.inOut"}, 108.14999999999999);
+      tl.to("#s23 .panel img", {x: 345.54, y: 64.89, scale: 1.545, duration: 2.60, ease: "none"}, 109.350);
+      tl.to("#s23", {opacity: 0, duration: 0.25, ease: "power1.in"}, 112.05);
+      tl.fromTo("#s24 .panel", {opacity: 0, x: 50, scale: 0.985}, {opacity: 1, x: 0, scale: 1, duration: 0.6, ease: "power3.out"}, 112.3);
+      tl.fromTo("#s24 .brand", {opacity: 0}, {opacity: 1, duration: 0.4}, 112.3);
+      tl.fromTo("#s24 .chip", {opacity: 0, y: 18}, {opacity: 1, y: 0, duration: 0.45, ease: "power3.out"}, 112.39999999999999);
+      tl.fromTo("#s24 .title", {opacity: 0, y: 22}, {opacity: 1, y: 0, duration: 0.5, ease: "power3.out"}, 112.5);
+      tl.fromTo("#s24 .bullets li", {opacity: 0, x: -18}, {opacity: 1, x: 0, duration: 0.45, ease: "power3.out", stagger: 0.12}, 112.7);
+      tl.fromTo("#s24 .dots", {opacity: 0}, {opacity: 1, duration: 0.4}, 112.6);
+      tl.fromTo("#s24 .panel img", {x: 0, y: 0, scale: 1}, {x: 403.20, y: 92.40, scale: 1.600, duration: 1.2, ease: "power2.inOut"}, 112.64999999999999);
+      tl.to("#s24 .panel img", {x: 415.30, y: 95.17, scale: 1.648, duration: 3.60, ease: "none"}, 113.850);
+      tl.fromTo("#s24 .ring", {opacity: 0, scale: 1.18}, {opacity: 1, scale: 1, duration: 0.45, ease: "power3.out"}, 114.0);
+      tl.to("#s24 .ring", {scale: 1.05, duration: 0.7, ease: "sine.inOut", repeat: 3, yoyo: true}, 114.5);
+      tl.to("#s24 .ring-layer", {scale: 1.03, duration: 3.60, ease: "none"}, 113.850);
+      tl.to("#s24", {opacity: 0, duration: 0.25, ease: "power1.in"}, 117.55);
+      tl.fromTo("#s25 .panel", {opacity: 0, x: 50, scale: 0.985}, {opacity: 1, x: 0, scale: 1, duration: 0.6, ease: "power3.out"}, 117.8);
+      tl.fromTo("#s25 .brand", {opacity: 0}, {opacity: 1, duration: 0.4}, 117.8);
+      tl.fromTo("#s25 .chip", {opacity: 0, y: 18}, {opacity: 1, y: 0, duration: 0.45, ease: "power3.out"}, 117.89999999999999);
+      tl.fromTo("#s25 .cap .t", {opacity: 0, y: 18}, {opacity: 1, y: 0, duration: 0.5, ease: "power3.out"}, 118.05);
+      tl.fromTo("#s25 .cap .d", {opacity: 0, y: 14}, {opacity: 1, y: 0, duration: 0.5, ease: "power3.out"}, 118.25);
+      tl.fromTo("#s25 .panel img", {x: 0, y: 0, scale: 1}, {x: -0.00, y: -0.00, scale: 1.000, duration: 1.2, ease: "power2.inOut"}, 118.14999999999999);
+      tl.to("#s25 .panel img", {x: -0.00, y: -0.00, scale: 1.030, duration: 2.60, ease: "none"}, 119.350);
+      tl.to("#s25", {opacity: 0, duration: 0.25, ease: "power1.in"}, 122.05);
+      tl.fromTo("#s26 .no", {opacity: 0, x: -80}, {opacity: 1, x: 0, duration: 0.55, ease: "power3.out"}, 122.3);
+      tl.fromTo("#s26 .t", {opacity: 0, y: 30}, {opacity: 1, y: 0, duration: 0.55, ease: "power3.out"}, 122.42);
+      tl.fromTo("#s26 .s", {opacity: 0, y: 22}, {opacity: 1, y: 0, duration: 0.5, ease: "power3.out"}, 122.58);
+      tl.fromTo("#s26 .line", {scaleX: 0}, {scaleX: 1, duration: 0.6, ease: "power3.out"}, 122.5);
+      tl.to("#s26", {opacity: 0, duration: 0.3, ease: "power1.in"}, 125.2);
+      tl.fromTo("#s27 .panel", {opacity: 0, x: 50, scale: 0.985}, {opacity: 1, x: 0, scale: 1, duration: 0.6, ease: "power3.out"}, 125.5);
+      tl.fromTo("#s27 .brand", {opacity: 0}, {opacity: 1, duration: 0.4}, 125.5);
+      tl.fromTo("#s27 .chip", {opacity: 0, y: 18}, {opacity: 1, y: 0, duration: 0.45, ease: "power3.out"}, 125.6);
+      tl.fromTo("#s27 .cap .t", {opacity: 0, y: 18}, {opacity: 1, y: 0, duration: 0.5, ease: "power3.out"}, 125.75);
+      tl.fromTo("#s27 .cap .d", {opacity: 0, y: 14}, {opacity: 1, y: 0, duration: 0.5, ease: "power3.out"}, 125.95);
+      tl.fromTo("#s27 .panel img", {x: 0, y: 0, scale: 1}, {x: 484.00, y: -475.20, scale: 2.200, duration: 1.2, ease: "power2.inOut"}, 125.85);
+      tl.to("#s27 .panel img", {x: 498.52, y: -489.46, scale: 2.266, duration: 2.60, ease: "none"}, 127.050);
+      tl.to("#s27", {opacity: 0, duration: 0.25, ease: "power1.in"}, 129.75);
+      tl.fromTo("#s28 .panel", {opacity: 0, x: 50, scale: 0.985}, {opacity: 1, x: 0, scale: 1, duration: 0.6, ease: "power3.out"}, 130.0);
+      tl.fromTo("#s28 .brand", {opacity: 0}, {opacity: 1, duration: 0.4}, 130.0);
+      tl.fromTo("#s28 .chip", {opacity: 0, y: 18}, {opacity: 1, y: 0, duration: 0.45, ease: "power3.out"}, 130.1);
+      tl.fromTo("#s28 .cap .t", {opacity: 0, y: 18}, {opacity: 1, y: 0, duration: 0.5, ease: "power3.out"}, 130.25);
+      tl.fromTo("#s28 .cap .d", {opacity: 0, y: 14}, {opacity: 1, y: 0, duration: 0.5, ease: "power3.out"}, 130.45);
+      tl.fromTo("#s28 .panel img", {x: 0, y: 0, scale: 1}, {x: 389.40, y: -396.00, scale: 2.000, duration: 1.2, ease: "power2.inOut"}, 130.35);
+      tl.to("#s28 .panel img", {x: 401.08, y: -407.88, scale: 2.060, duration: 2.60, ease: "none"}, 131.550);
+      tl.fromTo("#s28 .ring", {opacity: 0, scale: 1.18}, {opacity: 1, scale: 1, duration: 0.45, ease: "power3.out"}, 131.7);
+      tl.to("#s28 .ring", {scale: 1.05, duration: 0.7, ease: "sine.inOut", repeat: 3, yoyo: true}, 132.2);
+      tl.to("#s28 .ring-layer", {scale: 1.03, duration: 2.60, ease: "none"}, 131.550);
+      tl.to("#s28", {opacity: 0, duration: 0.25, ease: "power1.in"}, 134.25);
+      tl.fromTo("#s29 .panel", {opacity: 0, x: 50, scale: 0.985}, {opacity: 1, x: 0, scale: 1, duration: 0.6, ease: "power3.out"}, 134.5);
+      tl.fromTo("#s29 .brand", {opacity: 0}, {opacity: 1, duration: 0.4}, 134.5);
+      tl.fromTo("#s29 .chip", {opacity: 0, y: 18}, {opacity: 1, y: 0, duration: 0.45, ease: "power3.out"}, 134.6);
+      tl.fromTo("#s29 .cap .t", {opacity: 0, y: 18}, {opacity: 1, y: 0, duration: 0.5, ease: "power3.out"}, 134.75);
+      tl.fromTo("#s29 .cap .d", {opacity: 0, y: 14}, {opacity: 1, y: 0, duration: 0.5, ease: "power3.out"}, 134.95);
+      tl.fromTo("#s29 .panel img", {x: 0, y: 0, scale: 1}, {x: 66.00, y: -148.50, scale: 1.500, duration: 1.2, ease: "power2.inOut"}, 134.85);
+      tl.to("#s29 .panel img", {x: 67.98, y: -152.96, scale: 1.545, duration: 3.10, ease: "none"}, 136.050);
+      tl.fromTo("#s29 .ring", {opacity: 0, scale: 1.18}, {opacity: 1, scale: 1, duration: 0.45, ease: "power3.out"}, 136.2);
+      tl.to("#s29 .ring", {scale: 1.05, duration: 0.7, ease: "sine.inOut", repeat: 3, yoyo: true}, 136.7);
+      tl.to("#s29 .ring-layer", {scale: 1.03, duration: 3.10, ease: "none"}, 136.050);
+      tl.to("#s29", {opacity: 0, duration: 0.25, ease: "power1.in"}, 139.25);
+      tl.fromTo("#s30 .panel", {opacity: 0, x: 50, scale: 0.985}, {opacity: 1, x: 0, scale: 1, duration: 0.6, ease: "power3.out"}, 139.5);
+      tl.fromTo("#s30 .brand", {opacity: 0}, {opacity: 1, duration: 0.4}, 139.5);
+      tl.fromTo("#s30 .chip", {opacity: 0, y: 18}, {opacity: 1, y: 0, duration: 0.45, ease: "power3.out"}, 139.6);
+      tl.fromTo("#s30 .cap .t", {opacity: 0, y: 18}, {opacity: 1, y: 0, duration: 0.5, ease: "power3.out"}, 139.75);
+      tl.fromTo("#s30 .cap .d", {opacity: 0, y: 14}, {opacity: 1, y: 0, duration: 0.5, ease: "power3.out"}, 139.95);
+      tl.fromTo("#s30 .panel img", {x: 0, y: 0, scale: 1}, {x: -414.48, y: 351.12, scale: 2.400, duration: 1.2, ease: "power2.inOut"}, 139.85);
+      tl.to("#s30 .panel img", {x: -426.91, y: 361.65, scale: 2.472, duration: 3.60, ease: "none"}, 141.050);
+      tl.fromTo("#s30 .ring", {opacity: 0, scale: 1.18}, {opacity: 1, scale: 1, duration: 0.45, ease: "power3.out"}, 141.2);
+      tl.to("#s30 .ring", {scale: 1.05, duration: 0.7, ease: "sine.inOut", repeat: 3, yoyo: true}, 141.7);
+      tl.to("#s30 .ring-layer", {scale: 1.03, duration: 3.60, ease: "none"}, 141.050);
+      tl.to("#s30", {opacity: 0, duration: 0.25, ease: "power1.in"}, 144.75);
+      tl.fromTo("#s31 .panel", {opacity: 0, x: 50, scale: 0.985}, {opacity: 1, x: 0, scale: 1, duration: 0.6, ease: "power3.out"}, 145.0);
+      tl.fromTo("#s31 .brand", {opacity: 0}, {opacity: 1, duration: 0.4}, 145.0);
+      tl.fromTo("#s31 .chip", {opacity: 0, y: 18}, {opacity: 1, y: 0, duration: 0.45, ease: "power3.out"}, 145.1);
+      tl.fromTo("#s31 .title", {opacity: 0, y: 22}, {opacity: 1, y: 0, duration: 0.5, ease: "power3.out"}, 145.2);
+      tl.fromTo("#s31 .bullets li", {opacity: 0, x: -18}, {opacity: 1, x: 0, duration: 0.45, ease: "power3.out", stagger: 0.12}, 145.4);
+      tl.fromTo("#s31 .dots", {opacity: 0}, {opacity: 1, duration: 0.4}, 145.3);
+      tl.fromTo("#s31 .panel img", {x: 0, y: 0, scale: 1}, {x: 403.20, y: -67.20, scale: 1.600, duration: 1.2, ease: "power2.inOut"}, 145.35);
+      tl.to("#s31 .panel img", {x: 415.30, y: -69.22, scale: 1.648, duration: 2.60, ease: "none"}, 146.550);
+      tl.fromTo("#s31 .ring", {opacity: 0, scale: 1.18}, {opacity: 1, scale: 1, duration: 0.45, ease: "power3.out"}, 146.7);
+      tl.to("#s31 .ring", {scale: 1.05, duration: 0.7, ease: "sine.inOut", repeat: 3, yoyo: true}, 147.2);
+      tl.to("#s31 .ring-layer", {scale: 1.03, duration: 2.60, ease: "none"}, 146.550);
+      tl.to("#s31", {opacity: 0, duration: 0.25, ease: "power1.in"}, 149.25);
+      tl.fromTo("#s32 .panel", {opacity: 0, x: 50, scale: 0.985}, {opacity: 1, x: 0, scale: 1, duration: 0.6, ease: "power3.out"}, 149.5);
+      tl.fromTo("#s32 .brand", {opacity: 0}, {opacity: 1, duration: 0.4}, 149.5);
+      tl.fromTo("#s32 .chip", {opacity: 0, y: 18}, {opacity: 1, y: 0, duration: 0.45, ease: "power3.out"}, 149.6);
+      tl.fromTo("#s32 .cap .t", {opacity: 0, y: 18}, {opacity: 1, y: 0, duration: 0.5, ease: "power3.out"}, 149.75);
+      tl.fromTo("#s32 .cap .d", {opacity: 0, y: 14}, {opacity: 1, y: 0, duration: 0.5, ease: "power3.out"}, 149.95);
+      tl.fromTo("#s32 .panel img", {x: 0, y: 0, scale: 1}, {x: -0.00, y: -0.00, scale: 1.000, duration: 1.2, ease: "power2.inOut"}, 149.85);
+      tl.to("#s32 .panel img", {x: -0.00, y: -0.00, scale: 1.030, duration: 2.60, ease: "none"}, 151.050);
+      tl.to("#s32", {opacity: 0, duration: 0.25, ease: "power1.in"}, 153.75);
+      tl.fromTo("#s33 .h", {opacity: 0, y: 26}, {opacity: 1, y: 0, duration: 0.55, ease: "power3.out"}, 154.0);
+      tl.fromTo("#s33 .c", {opacity: 0, y: 30}, {opacity: 1, y: 0, duration: 0.55, ease: "power3.out", stagger: 0.15}, 154.2);
+      tl.fromTo("#s33 .c li", {opacity: 0, x: -16}, {opacity: 1, x: 0, duration: 0.4, ease: "power3.out", stagger: 0.12}, 154.5);
+      tl.to("#s33", {opacity: 0, duration: 0.3, ease: "power1.in"}, 163.7);
+      tl.fromTo("#s34 .t", {opacity: 0, y: 30}, {opacity: 1, y: 0, duration: 0.6, ease: "power3.out"}, 164.0);
+      tl.fromTo("#s34 .s", {opacity: 0, y: 20}, {opacity: 1, y: 0, duration: 0.5, ease: "power3.out"}, 164.25);
+      tl.fromTo("#s34 .r", {opacity: 0, y: 18}, {opacity: 1, y: 0, duration: 0.5, ease: "power3.out"}, 164.5);
+      tl.fromTo("#s34 .th", {opacity: 0}, {opacity: 1, duration: 0.6}, 165.0);
+      tl.to({}, {duration: 0.01}, 170.99);
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>
