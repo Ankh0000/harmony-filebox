@@ -1,5 +1,7 @@
 import { Vault, VaultError, VaultItem, describeError } from '../model/Vault';
 import { hilog } from '@kit.PerformanceAnalysisKit';
+import { promptAction } from '@kit.ArkUI';
+import { apiLevel } from '../common/Compat';
 import {
   ACCENT,
   BACKGROUND,
@@ -10,9 +12,9 @@ import {
   SURFACE,
   WARNING,
   formatSize,
-  formatTime,
-  iconOf
+  formatTime
 } from './Theme';
+import { FileIcon } from './FileIcon';
 
 /**
  * 加密空间面板。密钥只在 Vault 实例里以内存形式持有，面板不保存密码明文；
@@ -55,12 +57,12 @@ export struct VaultPanel {
     });
   }
 
-  private async run(action: () => Promise<string>): Promise<void> {
+  private async run(action: () => Promise<string>, pending: string = ''): Promise<void> {
     if (this.busy) {
       return;
     }
     this.busy = true;
-    this.status = '';
+    this.status = pending;
     try {
       const message = await action();
       if (message) {
@@ -94,7 +96,7 @@ export struct VaultPanel {
     this.run(async (): Promise<string> => {
       await vault.setup(password);
       return '加密空间已启用';
-    });
+    }, '正在派生密钥…');
   }
 
   private unlock(): void {
@@ -106,7 +108,7 @@ export struct VaultPanel {
     this.run(async (): Promise<string> => {
       await vault.unlock(password);
       return '已解锁';
-    });
+    }, '正在派生密钥…');
   }
 
   private lock(): void {
@@ -133,14 +135,18 @@ export struct VaultPanel {
     if (!vault || this.busy) {
       return;
     }
-    const result = await this.getUIContext().getPromptAction().showDialog({
+    const options: promptAction.ShowDialogOptions = {
       title: '从加密空间删除',
       message: '删除「' + item.name + '」？密文删除后无法恢复。',
       buttons: [
         { text: '取消', color: '#49616F' },
         { text: '删除', color: DANGER }
       ]
-    });
+    };
+    // getUIContext() 从 API 11 才有，低版本用全局 promptAction（API 9 起）。
+    const result = await (apiLevel() >= 11 ?
+      this.getUIContext().getPromptAction().showDialog(options) :
+      promptAction.showDialog(options));
     if (result.index !== 1) {
       return;
     }
@@ -262,7 +268,7 @@ export struct VaultPanel {
   private itemRow(item: VaultItem) {
     Row({ space: 10 }) {
       Row() {
-        SymbolGlyph(iconOf(item.category, false)).fontSize(18).fontColor([ACCENT])
+        FileIcon({ iconKey: item.category, iconSize: 18, tint: ACCENT })
       }.width(44).height(40).justifyContent(FlexAlign.Center)
         .backgroundColor(CONTROL).borderRadius(7)
 

@@ -350,14 +350,14 @@ def build():
 
         elif kind == 'info':
             left = ['OpenHarmony SDK 26.0.0 · runtimeOS OpenHarmony',
-                    '标准系统，高于 4.0 Release 要求',
+                    '标准系统 · 兼容版本 4.0 Release（API\u00a010）',
                     '设备类型 default / tablet · 宽屏自适应 720vp',
                     'ArkTS + Stage 模型 · FormExtensionAbility 卡片',
                     '脚本化签名：release/entry-default-signed.hap']
-            right = ['QEMU x86_64 实机全流程验证',
+            right = ['QEMU x86_64 实机全流程验证（OpenHarmony 7.0）',
                      '保险箱：PBKDF2-SHA256 派生 + AES-256-GCM',
+                     'API 10 兼容分支实跑：图标、对话框、密钥派生',
                      '已知限制：未实现跨设备分布式文件流转',
-                     '（无第二台设备，未实跑验证）',
                      '源码与 HAP：github.com/Ankh0000/harmony-filebox']
             left_html = ''.join(f'<li>{esc(t)}</li>' for t in left)
             right_html = ''.join(f'<li>{esc(t)}</li>' for t in right)

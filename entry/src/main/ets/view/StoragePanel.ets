@@ -1,10 +1,12 @@
-import { fileIo } from '@kit.CoreFileKit';
+import { promptAction } from '@kit.ArkUI';
+import { apiLevel } from '../common/Compat';
 import {
   CategoryUsage,
   LargeFile,
   ReclaimItem,
   StorageAnalyzer,
-  StorageReport
+  StorageReport,
+  removeTree
 } from '../model/StorageAnalyzer';
 import {
   ACCENT,
@@ -52,9 +54,15 @@ export struct StoragePanel {
       this.scanning = false;
       // 先把条形宽度归零再动画到目标值，否则列表刷新时看不到生长过程。
       this.progress = 0;
-      this.getUIContext().animateTo({ duration: 520, curve: Curve.EaseOut }, () => {
+      const grow = (): void => {
         this.progress = 1;
-      });
+      };
+      // getUIContext() 从 API 11 才有，低版本用全局 animateTo（API 7 起）。
+      if (apiLevel() >= 11) {
+        this.getUIContext().animateTo({ duration: 520, curve: Curve.EaseOut }, grow);
+      } else {
+        animateTo({ duration: 520, curve: Curve.EaseOut }, grow);
+      }
     }).catch(() => {
       this.scanning = false;
       this.status = '扫描失败，请确认目录仍然可访问。';
@@ -71,7 +79,7 @@ export struct StoragePanel {
     if (!report || report.reclaimable.length === 0 || this.scanning) {
       return;
     }
-    const result = await this.getUIContext().getPromptAction().showDialog({
+    const options: promptAction.ShowDialogOptions = {
       title: '清理可回收项',
       message: '将删除 ' + report.reclaimable.length.toString() + ' 项，预计释放 ' +
         formatSize(report.reclaimableSize) + '。这些是空文件夹、临时文件和残留分片。',
@@ -79,27 +87,29 @@ export struct StoragePanel {
         { text: '取消', color: '#49616F' },
         { text: '清理', color: DANGER }
       ]
-    });
+    };
+    // getUIContext() 从 API 11 才有，低版本用全局 promptAction（API 9 起）。
+    const result = await (apiLevel() >= 11 ?
+      this.getUIContext().getPromptAction().showDialog(options) :
+      promptAction.showDialog(options));
     if (result.index !== 1) {
       return;
     }
 
     this.scanning = true;
     let removed = 0;
+    let failed = 0;
     for (const item of report.reclaimable) {
       try {
-        if (item.isDirectory) {
-          await fileIo.rmdir(item.path);
-        } else {
-          await fileIo.unlink(item.path);
-        }
+        await removeTree(item.path);
         removed++;
       } catch (error) {
-        continue;
+        failed++;
       }
     }
     this.scanning = false;
-    this.status = '已清理 ' + removed.toString() + ' 项';
+    this.status = '已清理 ' + removed.toString() + ' 项' +
+      (failed > 0 ? '，' + failed.toString() + ' 项无法删除' : '');
     this.onCleaned();
     this.rescan();
   }

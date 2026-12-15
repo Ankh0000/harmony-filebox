@@ -44,16 +44,35 @@ export function formatTime(timestamp: number): string {
   return month + '-' + day + ' ' + hour + ':' + minute;
 }
 
-export function iconOf(category: string, isDirectory: boolean): Resource {
-  if (isDirectory) {
-    return $r('sys.symbol.folder_fill');
-  }
-  switch (category) {
+/**
+ * 图标键 → 系统符号。SymbolGlyph 与 sys.symbol.* 资源从 API 11 才有，
+ * 所以这里的结果只在 FileIcon 判定为高版本设备时才会被取用。
+ */
+export function iconSymbolOf(key: string): Resource {
+  switch (key) {
+    case 'folder': return $r('sys.symbol.folder_fill');
     case '图片': return $r('sys.symbol.picture_fill');
     case '文档': return $r('sys.symbol.doc_text_fill');
     case '音频': return $r('sys.symbol.music_fill');
     case '视频': return $r('sys.symbol.video_fill');
     case '压缩包': return $r('sys.symbol.archivebox_fill');
+    case 'search': return $r('sys.symbol.magnifyingglass');
+    case 'refresh': return $r('sys.symbol.arrow_clockwise');
     default: return $r('sys.symbol.doc');
+  }
+}
+
+/** 图标键 → 打包进应用的图标，任何版本都能用。由 tools\make-icons.ps1 生成，运行时用 fillColor 着色。 */
+export function iconImageOf(key: string): Resource {
+  switch (key) {
+    case 'folder': return $r('app.media.ic_folder');
+    case '图片': return $r('app.media.ic_picture');
+    case '文档': return $r('app.media.ic_doc_text');
+    case '音频': return $r('app.media.ic_music');
+    case '视频': return $r('app.media.ic_video');
+    case '压缩包': return $r('app.media.ic_archivebox');
+    case 'search': return $r('app.media.ic_search');
+    case 'refresh': return $r('app.media.ic_refresh');
+    default: return $r('app.media.ic_doc');
   }
 }

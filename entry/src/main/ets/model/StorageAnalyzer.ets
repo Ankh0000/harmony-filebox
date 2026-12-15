@@ -28,6 +28,26 @@ export interface ReclaimItem {
   isDirectory: boolean;
 }
 
+/**
+ * 递归删除一个文件或目录。
+ *
+ * fileIo.rmdir 只能删空目录，而残留分片目录里本来就装着复制到一半的文件，
+ * 不递归就会清理失败，下次扫描还会把它原样列出来。
+ * 用 lstat 判断类型：遇到符号链接只删链接本身，不会跟着它走到目录外面去。
+ */
+export async function removeTree(path: string): Promise<void> {
+  const stat = await fileIo.lstat(path);
+  if (!stat.isDirectory()) {
+    await fileIo.unlink(path);
+    return;
+  }
+  const names = await fileIo.listFile(path);
+  for (const name of names) {
+    await removeTree(path + '/' + name);
+  }
+  await fileIo.rmdir(path);
+}
+
 export interface StorageReport {
   totalSize: number;
   fileCount: number;

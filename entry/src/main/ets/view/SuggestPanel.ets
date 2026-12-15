@@ -7,9 +7,9 @@ import {
   SECONDARY,
   SURFACE,
   WARNING,
-  formatTime,
-  iconOf
+  formatTime
 } from './Theme';
+import { FileIcon } from './FileIcon';
 
 /**
  * 场景化建议面板。场景由当前小时决定，内容全部来自本机最近打开记录，
@@ -59,7 +59,7 @@ export struct SuggestPanel {
 
       Row({ space: 10 }) {
         Row() {
-          SymbolGlyph(iconOf(item.category, false)).fontSize(18).fontColor([ACCENT])
+          FileIcon({ iconKey: item.category, iconSize: 18, tint: ACCENT })
         }.width(40).height(36).justifyContent(FlexAlign.Center)
           .backgroundColor(CONTROL).borderRadius(7)
 
@@ -108,7 +108,7 @@ export struct SuggestPanel {
                 ForEach(this.recents.slice(0, 8), (item: RecentItem) => {
                   Row({ space: 10 }) {
                     Row() {
-                      SymbolGlyph(iconOf(item.category, false)).fontSize(16).fontColor([ACCENT])
+                      FileIcon({ iconKey: item.category, iconSize: 16, tint: ACCENT })
                     }.width(34).height(30).justifyContent(FlexAlign.Center)
                       .backgroundColor(CONTROL).borderRadius(6)
 

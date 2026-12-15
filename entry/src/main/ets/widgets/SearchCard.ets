@@ -6,9 +6,9 @@ import {
   FOREGROUND,
   SECONDARY,
   SURFACE,
-  WARNING,
-  iconOf
+  WARNING
 } from '../view/Theme';
+import { FileIcon } from '../view/FileIcon';
 
 /**
  * 桌面卡片。全部内容由 SearchFormAbility 推送，卡片本身不读文件、不发网络请求，
@@ -76,7 +76,7 @@ struct SearchCard {
       }.width('100%')
 
       Row({ space: 6 }) {
-        SymbolGlyph($r('sys.symbol.magnifyingglass')).fontSize(13).fontColor([SECONDARY])
+        FileIcon({ iconKey: 'search', iconSize: 13, tint: SECONDARY })
         Text('搜索全部文件').fontSize(12).fontColor(SECONDARY).layoutWeight(1)
       }
       .width('100%')
@@ -108,8 +108,7 @@ struct SearchCard {
       Column({ space: 4 }) {
         ForEach(this.recentNames, (name: string, index: number) => {
           Row({ space: 6 }) {
-            SymbolGlyph(iconOf(this.recentCategories[index] ?? '其他', false))
-              .fontSize(12).fontColor([ACCENT])
+            FileIcon({ iconKey: this.recentCategories[index] ?? '其他', iconSize: 12, tint: ACCENT })
             Text(name).fontSize(12).fontColor(FOREGROUND).layoutWeight(1).maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
           }
@@ -137,7 +136,7 @@ struct SearchCard {
           Text(this.clock).fontSize(10).fontColor(SECONDARY)
         }.alignItems(HorizontalAlign.End)
 
-        SymbolGlyph($r('sys.symbol.arrow_clockwise')).fontSize(13).fontColor([SECONDARY])
+        FileIcon({ iconKey: 'refresh', iconSize: 13, tint: SECONDARY })
           .onClick(() => {
             this.send('refresh');
           })

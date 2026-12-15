@@ -1,6 +1,7 @@
 import { image } from '@kit.ImageKit';
 import { ThumbnailCache } from '../model/ThumbnailCache';
-import { ACCENT, CONTROL, WARNING, iconOf } from './Theme';
+import { ACCENT, CONTROL, WARNING } from './Theme';
+import { FileIcon } from './FileIcon';
 
 /**
  * 列表左侧的图标位。图片文件显示真实缩略图，其余显示分类符号。
@@ -45,9 +46,11 @@ export struct ThumbnailView {
           .objectFit(ImageFit.Cover)
           .borderRadius(5)
       } else {
-        SymbolGlyph(iconOf(this.category, this.isDirectory))
-          .fontSize(19)
-          .fontColor([this.isDirectory ? WARNING : ACCENT])
+        FileIcon({
+          iconKey: this.isDirectory ? 'folder' : this.category,
+          iconSize: 19,
+          tint: this.isDirectory ? WARNING : ACCENT
+        })
       }
     }
     .width(this.boxSize)

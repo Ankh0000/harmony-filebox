@@ -2,7 +2,9 @@ import { fileIo } from '@kit.CoreFileKit';
 import { cryptoFramework } from '@kit.CryptoArchitectureKit';
 import { util } from '@kit.ArkTS';
 import { hilog } from '@kit.PerformanceAnalysisKit';
+import { apiLevel } from '../common/Compat';
 import { classify } from './FileLibrary';
+import { pbkdf2HmacSha256 } from './Pbkdf2';
 
 /** 把异常翻译成一行可读文本，BusinessError 还要带上错误码。 */
 export function describeError(error: Object | null | undefined): string {
@@ -224,19 +226,32 @@ export class Vault {
   }
 
   private async deriveKey(password: string, salt: Uint8Array): Promise<cryptoFramework.SymKey> {
-    // 实测结论：createKdf 的参数必须带摘要（PBKDF2|SHA256），只写 PBKDF2 会报 401 create C obj failed；
-    // 而 spec.algName 只能写基础算法名 PBKDF2，写成 PBKDF2|SHA256 会报 401 build context fail。
-    const spec: cryptoFramework.PBKDF2Spec = {
-      algName: KDF_SPEC_NAME,
-      password: password,
-      salt: salt,
-      iterations: ITERATIONS,
-      keySize: KEY_SIZE
-    };
     return this.step('派生密钥', async (): Promise<cryptoFramework.SymKey> => {
+      if (apiLevel() < 11) {
+        return this.deriveKeyByJs(password, salt);
+      }
+      // 实测结论：createKdf 的参数必须带摘要（PBKDF2|SHA256），只写 PBKDF2 会报 401 create C obj failed；
+      // 而 spec.algName 只能写基础算法名 PBKDF2，写成 PBKDF2|SHA256 会报 401 build context fail。
+      const spec: cryptoFramework.PBKDF2Spec = {
+        algName: KDF_SPEC_NAME,
+        password: password,
+        salt: salt,
+        iterations: ITERATIONS,
+        keySize: KEY_SIZE
+      };
       const secret = await cryptoFramework.createKdf(KDF_ALGORITHM).generateSecret(spec);
       return cryptoFramework.createSymKeyGenerator('AES256').convertKey(secret);
     });
+  }
+
+  /**
+   * cryptoFramework.createKdf 从 API 11 才有，API 10 上改用纯 ArkTS 的 PBKDF2（见 Pbkdf2.ets）。
+   * 摘要、迭代次数、输出长度都与原生 KDF 相同，所以两条路径算出的密钥一致，密文可以互相解开。
+   */
+  private async deriveKeyByJs(password: string, salt: Uint8Array): Promise<cryptoFramework.SymKey> {
+    const passwordBytes = new Uint8Array(this.encode(password));
+    const derived = await pbkdf2HmacSha256(passwordBytes, salt, ITERATIONS, KEY_SIZE);
+    return cryptoFramework.createSymKeyGenerator('AES256').convertKey({ data: derived });
   }
 
   /** 给每个加密步骤打上名字，出错时日志能直接指出是哪一步。 */
@@ -322,7 +337,8 @@ export class Vault {
   }
 
   private decode(buffer: ArrayBuffer): string {
-    return util.TextDecoder.create('utf-8').decodeToString(new Uint8Array(buffer));
+    // decodeToString 从 API 12 才有，decodeWithStream 是 API 9 起就有的等价接口。
+    return util.TextDecoder.create('utf-8').decodeWithStream(new Uint8Array(buffer), { stream: false });
   }
 
   private newId(): string {

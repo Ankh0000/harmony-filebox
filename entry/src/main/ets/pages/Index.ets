@@ -1,6 +1,7 @@
 import { common, Want, wantConstant } from '@kit.AbilityKit';
+import { promptAction } from '@kit.ArkUI';
 import { fileIo, picker } from '@kit.CoreFileKit';
-import { uniformTypeDescriptor } from '@kit.ArkData';
+import { apiLevel } from '../common/Compat';
 import {
   ALL_FILES,
   FILE_CATEGORIES,
@@ -46,6 +47,61 @@ const TAB_LABELS: Record<string, string> = {
   'vault': '保险箱',
   'suggest': '建议'
 };
+
+/**
+ * 扩展名 → MIME。分享时告诉系统该用哪类应用打开。
+ * 不用 uniformTypeDescriptor：它从 API 11 才有，而工程的兼容版本是 OpenHarmony 4.0（API 10）。
+ */
+const MIME_BY_EXTENSION: Record<string, string> = {
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.png': 'image/png',
+  '.gif': 'image/gif',
+  '.bmp': 'image/bmp',
+  '.webp': 'image/webp',
+  '.heic': 'image/heic',
+  '.svg': 'image/svg+xml',
+  '.txt': 'text/plain',
+  '.log': 'text/plain',
+  '.md': 'text/plain',
+  '.csv': 'text/csv',
+  '.html': 'text/html',
+  '.htm': 'text/html',
+  '.xml': 'text/xml',
+  '.json': 'application/json',
+  '.pdf': 'application/pdf',
+  '.doc': 'application/msword',
+  '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  '.xls': 'application/vnd.ms-excel',
+  '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  '.ppt': 'application/vnd.ms-powerpoint',
+  '.pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  '.mp3': 'audio/mpeg',
+  '.wav': 'audio/wav',
+  '.flac': 'audio/flac',
+  '.aac': 'audio/aac',
+  '.m4a': 'audio/mp4',
+  '.ogg': 'audio/ogg',
+  '.mp4': 'video/mp4',
+  '.mkv': 'video/x-matroska',
+  '.avi': 'video/x-msvideo',
+  '.mov': 'video/quicktime',
+  '.webm': 'video/webm',
+  '.3gp': 'video/3gpp',
+  '.zip': 'application/zip',
+  '.rar': 'application/vnd.rar',
+  '.7z': 'application/x-7z-compressed',
+  '.tar': 'application/x-tar',
+  '.gz': 'application/gzip'
+};
+
+function mimeOf(name: string): string {
+  const dot = name.lastIndexOf('.');
+  if (dot <= 0) {
+    return 'application/octet-stream';
+  }
+  return MIME_BY_EXTENSION[name.substring(dot).toLowerCase()] ?? 'application/octet-stream';
+}
 
 @Entry
 @Component
@@ -96,7 +152,8 @@ struct Index {
   }
 
   private context(): common.UIAbilityContext {
-    return this.getUIContext().getHostContext() as common.UIAbilityContext;
+    // getUIContext().getHostContext() 从 API 12 才有，低版本用 getContext(this)（API 9 起）。
+    return (apiLevel() >= 12 ? this.getUIContext().getHostContext() : getContext(this)) as common.UIAbilityContext;
   }
 
   private async initialize(): Promise<void> {
@@ -412,14 +469,18 @@ struct Index {
     if (!library || this.busy) {
       return;
     }
-    const result = await this.getUIContext().getPromptAction().showDialog({
+    const options: promptAction.ShowDialogOptions = {
       title: '删除项目',
       message: entry.isDirectory ? '删除「' + entry.name + '」及其中的文件？' : '删除「' + entry.name + '」？',
       buttons: [
         { text: '取消', color: '#49616F' },
         { text: '删除', color: DANGER }
       ]
-    });
+    };
+    // getUIContext() 从 API 11 才有，低版本用全局 promptAction（API 9 起）。
+    const result = await (apiLevel() >= 11 ?
+      this.getUIContext().getPromptAction().showDialog(options) :
+      promptAction.showDialog(options));
     if (result.index !== 1) {
       return;
     }
@@ -458,17 +519,12 @@ struct Index {
     }
     const device = this.devicePath ? this.deviceDirectory : undefined;
     this.operate(async (): Promise<string> => {
-      const dot = entry.name.lastIndexOf('.');
-      const extension = dot > 0 ? entry.name.substring(dot).toLowerCase() : '';
-      const type = extension ?
-        uniformTypeDescriptor.getUniformDataTypeByFilenameExtension(extension) : 'general.file';
-      const typeId = type || 'general.file';
-      const mimeTypes = uniformTypeDescriptor.getTypeDescriptor(typeId).mimeTypes;
+      const mimeType = mimeOf(entry.name);
       const uri = device ? await device.shareCopy(entry.path, this.context().cacheDir) : library.shareUri(entry.path);
       const request: Want = {
         action: 'ohos.want.action.viewData',
         uri,
-        type: mimeTypes[0] || typeId,
+        type: mimeType,
         flags: wantConstant.Flags.FLAG_AUTH_READ_URI_PERMISSION,
         parameters: { 'ohos.ability.params.showDefaultPicker': chooseApp }
       };
@@ -757,58 +813,64 @@ struct Index {
       this.tabBar()
       Divider().color(BORDER).strokeWidth(1)
 
-      if (this.tab === 'storage') {
-        StoragePanel({
-          roots: this.storageRoots,
-          revision: this.panelRevision,
-          stagingPrefix: STAGING_PREFIX,
-          onCleaned: () => {
-            this.thumbnails.clear();
-            this.thumbVersion++;
-            this.refresh();
-          }
-        })
-      } else if (this.tab === 'vault') {
-        VaultPanel({
-          revision: this.panelRevision,
-          restoreDirectory: this.library?.root ?? '',
-          vault: this.vault,
-          onRestored: () => {
-            this.thumbnails.clear();
-            this.thumbVersion++;
-            this.panelRevision++;
-            this.refresh();
-          }
-        })
-      } else if (this.tab === 'suggest') {
-        SuggestPanel({
-          revision: this.panelRevision,
-          store: this.recents,
-          onOpen: (path: string) => {
-            this.openPath(path);
-          }
-        })
-      } else if (this.wide) {
-        Row({ space: 18 }) {
-          Column({ space: 8 }) {
-            Text('分类').fontSize(13).fontColor(SECONDARY).width('100%').padding({ left: 6, bottom: 3 })
-            ForEach(FILE_CATEGORIES, (category: string) => {
-              this.categoryButton(category)
-            }, (category: string) => category)
-          }.width(148).height('100%').alignItems(HorizontalAlign.Start).padding(10).backgroundColor(SURFACE)
-            .borderRadius(10)
+      // 四个页签的内容都放进这个占满剩余空间的容器。面板根节点写的是 height('100%')，
+      // 百分比按父容器总高度计算，直接挂在根 Column 下会把标题和页签的高度也算进去，底部内容被挤出屏幕。
+      Column() {
+        if (this.tab === 'storage') {
+          StoragePanel({
+            roots: this.storageRoots,
+            revision: this.panelRevision,
+            stagingPrefix: STAGING_PREFIX,
+            onCleaned: () => {
+              this.thumbnails.clear();
+              this.thumbVersion++;
+              this.refresh();
+            }
+          })
+        } else if (this.tab === 'vault') {
+          VaultPanel({
+            revision: this.panelRevision,
+            restoreDirectory: this.library?.root ?? '',
+            vault: this.vault,
+            onRestored: () => {
+              this.thumbnails.clear();
+              this.thumbVersion++;
+              this.panelRevision++;
+              this.refresh();
+            }
+          })
+        } else if (this.tab === 'suggest') {
+          SuggestPanel({
+            revision: this.panelRevision,
+            store: this.recents,
+            onOpen: (path: string) => {
+              this.openPath(path);
+            }
+          })
+        } else if (this.wide) {
+          Row({ space: 18 }) {
+            Column({ space: 8 }) {
+              Text('分类').fontSize(13).fontColor(SECONDARY).width('100%').padding({ left: 6, bottom: 3 })
+              ForEach(FILE_CATEGORIES, (category: string) => {
+                this.categoryButton(category)
+              }, (category: string) => category)
+            }.width(148).height('100%').alignItems(HorizontalAlign.Start).padding(10).backgroundColor(SURFACE)
+              .borderRadius(10)
+            this.libraryPanel()
+          }.alignItems(VerticalAlign.Top).width('100%').layoutWeight(1)
+        } else {
+          Scroll() {
+            Row({ space: 8 }) {
+              ForEach(FILE_CATEGORIES, (category: string) => {
+                this.categoryButton(category)
+              }, (category: string) => category)
+            }.height(44)
+          }.width('100%').scrollable(ScrollDirection.Horizontal).scrollBar(BarState.Off)
           this.libraryPanel()
-        }.alignItems(VerticalAlign.Top).width('100%').layoutWeight(1)
-      } else {
-        Scroll() {
-          Row({ space: 8 }) {
-            ForEach(FILE_CATEGORIES, (category: string) => {
-              this.categoryButton(category)
-            }, (category: string) => category)
-          }.height(44)
-        }.width('100%').scrollable(ScrollDirection.Horizontal).scrollBar(BarState.Off)
-        this.libraryPanel()
+        }
       }
+      .width('100%')
+      .layoutWeight(1)
     }
     .onAreaChange((previous: Area, current: Area) => {
       this.wide = Number(current.width) >= 720;
