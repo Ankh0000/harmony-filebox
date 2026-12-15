@@ -118,4 +118,4 @@ node ..\node_modules\hyperframes\bin\hyperframes.mjs render -o out\filebox-demo.
 
 ## AI 辅助说明
 
-工程代码、脚本与本文档由 AI 助手辅助编写（前期为 Codex，本轮为豆包），用户负责需求、方案取舍与实跑验收。文件导入、导出与跨应用访问使用 OpenHarmony 官方 Core File Kit 与 Ability Kit 接口。参考：[OpenHarmony 官方文档](https://gitee.com/openharmony/docs)
+使用的 AI：MiniMax M4。工程代码、脚本与本文档由 AI 辅助编写，用户负责需求、方案取舍与实跑验收。文件导入、导出与跨应用访问使用 OpenHarmony 官方 Core File Kit 与 Ability Kit 接口。参考：[OpenHarmony 官方文档](https://gitee.com/openharmony/docs)
